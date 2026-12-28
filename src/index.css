@@ -3995,3 +3995,16 @@ p {
 }
 .top-bar-settings.active { background: var(--green-100); }
 .top-bar-right { justify-self: end; display: flex; align-items: center; gap: 0.35rem; }
+
+/* Today's 5 minutes */
+.today {
+  display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
+  padding: 1.5rem; text-align: center; overflow-wrap: anywhere;
+}
+.today > svg { color: var(--amber-500); }
+.home-today {
+  display: flex; align-items: center; justify-content: flex-start; gap: 0.9rem;
+  width: 100%; margin-bottom: 1.5rem; padding: 1rem 1.25rem; text-align: left;
+}
+.home-today strong, .home-today small { display: block; }
+.home-today small { font-weight: 500; }

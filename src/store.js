@@ -64,6 +64,9 @@ export function defaultState() {
     // Null until asked. Nothing is linked to the server until childAssent is
     // true; the server refuses too (0021), this just avoids the round trip.
     consent: null,
+    // Today's 5 minutes: the day it was last finished, and the sounds got
+    // right first time there (src/todayPlan.js).
+    today: { doneOn: null, practised: {} },
   };
 }
 

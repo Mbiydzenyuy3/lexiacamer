@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Volume2, Star, Sun, ArrowRight } from 'lucide-react';
+import { Volume2, ArrowRight } from 'lucide-react';
 import speechEngine from '../src/speech';
 
 /**
@@ -8,45 +8,6 @@ import speechEngine from '../src/speech';
  */
 const center = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.25rem', padding: '1.5rem', textAlign: 'center' };
 const Hear = ({ onClick }) => <button type="button" className="btn btn-outline" onClick={onClick}><Volume2 size={18} /> Hear it</button>;
-const Tiles = ({ list, onPick, lit }) => (
-  <div className="blend-tiles">
-    {list.map((l) => <button type="button" key={l} className={`blend-tile${lit === l ? ' is-lit' : ''}`} onClick={() => onPick(l)}>{l}</button>)}
-  </div>
-);
-
-export function Today({ hard = ['TH', 'A', 'NG'], start = 'intro' }) {
-  const [step, setStep] = useState(start === 'done' ? hard.length : start === 'intro' ? -1 : 0);
-  const [lit, setLit] = useState(null);
-  const target = hard[step];
-  const say = (l) => speechEngine.speakLetter(l, 'en');
-  if (step === -1) return (
-    <div className="screen"><div style={center}>
-      <Sun size={56} style={{ color: 'var(--amber-500)' }} />
-      <h2>Today&apos;s 5 minutes</h2>
-      <p className="text-muted">Three sounds, picked for Amina</p>
-      <button type="button" className="btn btn-primary" onClick={() => { setStep(0); say(hard[0]); }}>Start</button>
-    </div></div>
-  );
-  if (step >= hard.length) return (
-    <div className="screen"><div style={center}>
-      <Star size={56} style={{ color: 'var(--amber-500)' }} />
-      <h2>That&apos;s today done!</h2>
-      <p className="text-muted">Come back tomorrow for three more.</p>
-      <button type="button" className="btn btn-primary">Done</button>
-    </div></div>
-  );
-  return (
-    <div className="screen"><div style={center}>
-      <p className="blend-progress">Sound {step + 1} of {hard.length}</p>
-      <h2>Which letters make this sound?</h2>
-      <Hear onClick={() => say(target)} />
-      <Tiles list={[...new Set(['S', target, 'M'])]} lit={lit} onPick={(l) => {
-        if (l !== target) { say(target); return; }
-        setLit(l); setTimeout(() => { setLit(null); setStep(step + 1); if (hard[step + 1]) say(hard[step + 1]); }, 700);
-      }} />
-    </div></div>
-  );
-}
 
 export function WordFlip({ rest = ['a', 't'], firsts = ['c', 'b', 'h', 'r'] }) {
   const [first, setFirst] = useState(firsts[0]);

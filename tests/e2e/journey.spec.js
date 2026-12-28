@@ -29,7 +29,7 @@ async function playWords(page, n) {
   }
 }
 
-test('a child plays with no account, goes offline, reloads, and keeps every star', async ({ page, context }) => {
+test('Playing with no account and no internet', async ({ page, context }) => {
   await startAsChild(page, 'Offline Ada');
   await playWords(page, 1);
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -46,7 +46,7 @@ test('a child plays with no account, goes offline, reloads, and keeps every star
   expect(after.progress.words).toBe(before.progress.words + 2);
 });
 
-test('parent signs in, both consent, and progress reaches the server', async ({ page, context }) => {
+test('Nothing is sent before both say yes', async ({ page, context }) => {
   const email = `e2e-${Date.now()}@test.local`;
   await startAsChild(page, 'Amina');
   await page.locator('.top-bar-parents').click();

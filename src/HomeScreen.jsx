@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { BookOpen, Flame, Star, Type, ChevronRight, Hammer, Lightbulb, AudioLines, ShieldCheck, Cat, Bird, Snail, Dog } from 'lucide-react';
+import { BookOpen, Flame, Star, Type, ChevronRight, Hammer, Lightbulb, AudioLines, ShieldCheck, Cat, Bird, Snail, Dog, Sun, CheckCircle2 } from 'lucide-react';
 
-export default function HomeScreen({ t, user, onNavigate, stats }) {
+export default function HomeScreen({ t, user, onNavigate, stats, todayDone }) {
   const todayTip = useMemo(() => {
     const tips = t.tips;
     const dayIdx = new Date().getDate() % tips.length;
@@ -38,6 +38,14 @@ export default function HomeScreen({ t, user, onNavigate, stats }) {
             <div className="stat-label">{t.statsStars}</div>
           </button>
         </div>
+
+        <button type="button" className="btn btn-primary home-today" onClick={() => onNavigate('today')}>
+          {todayDone ? <CheckCircle2 size={32} /> : <Sun size={32} />}
+          <span>
+            <strong>{t.todayTitle}</strong>
+            <small>{todayDone ? t.homeTodayDone : t.homeTodayDesc}</small>
+          </span>
+        </button>
 
         {/* Action Grid */}
         <div className="animate-fade-in-delay" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.5rem' }}>

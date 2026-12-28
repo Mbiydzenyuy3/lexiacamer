@@ -12,4 +12,5 @@ const render = (args, { globals }) => <HomeScreen {...args} lang={globals.lang} 
 const args = { user: { name: 'Amina', avatar: 'parrot' }, onNavigate: fn(), stats: { words: 12, streak: 4, stars: 65 } };
 export const Playing = { render, args };
 export const FirstVisit = { render, args: { ...args, stats: { words: 0, streak: 0, stars: 0 } } };
+export const TodayDone = { render, args: { ...args, todayDone: true } };
 export const LongName = { render, args: { ...args, user: { name: 'Marie-Antoinette Ngo Bassong Tchakounte', avatar: 'lion' } } };
