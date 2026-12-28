@@ -37,11 +37,15 @@ else {
   const key = code.match(/sb_publishable_[\w-]+/)?.[0] || code.match(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/)?.[0];
   const role = key?.startsWith('eyJ') ? JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role : 'anon';
   check(key && role === 'anon', 'only the public key is in the app');
+  // A free Supabase project is paused after a quiet week, and its address then
+  // disappears. The games still work, so nobody notices but the parents.
+  const up = await fetch(`${db}/auth/v1/health`, { headers: { apikey: key } }).then((r) => r.ok, () => false);
+  check(up, 'the database is reachable (if not: is the Supabase project paused?)');
   const read = async (table) => {
     const r = await fetch(`${db}/rest/v1/${table}?select=*&limit=1`, { headers: { apikey: key } });
     return { status: r.status, rows: r.ok ? (await r.json()).length : 0 };
   };
-  if (key && role === 'anon') {
+  if (up && key && role === 'anon') {
     check((await read('stickers')).rows === 1, 'the database answers');
     for (const table of ['testers', 'feedback', 'students', 'profiles', 'progress', 'activity_events', 'consents', 'invites']) {
       check((await read(table)).rows === 0, `strangers cannot read ${table}`);

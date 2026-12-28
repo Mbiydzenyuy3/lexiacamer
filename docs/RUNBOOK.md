@@ -7,6 +7,7 @@
 Pushing to `main` publishes to everyone. "Live site check" runs after each release and emails the person who pushed if it fails.
 
 ## The database
+- **Parents cannot sign in, and the live check says "not reachable":** the free Supabase project was probably paused for inactivity. Open the project in the Supabase dashboard and restore it. Do it soon: a project left paused too long can no longer be restored from there. A paid plan is not paused.
 - **Slow:** Supabase -> Reports -> Query performance. Children are not affected: phones keep playing and send later.
 - **A migration failed:** `./supabase/apply.sh "$DB_URL" --status`. A file that failed is not recorded. Fix it, run again.
 - **Undo a migration:** write a new one that reverses it. Never edit one that has been applied.

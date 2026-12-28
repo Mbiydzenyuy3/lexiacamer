@@ -32,15 +32,17 @@ export async function loadWithRetry(load, {
       try { sessionStorage.removeItem(RELOADED); } catch { /* blocked */ }
       return app;
     } catch (error) {
-      if (await reachable()) failedWhileOnline += 1;
-      if (failedWhileOnline >= 3) {
+      const online = await reachable();
+      if (online) failedWhileOnline += 1;
+      if (failedWhileOnline >= 2) {
         let already = true;            // no storage: never risk a reload loop
         try { already = Boolean(sessionStorage.getItem(RELOADED)); sessionStorage.setItem(RELOADED, '1'); } catch { /* blocked */ }
         if (already) throw error;
         reload();
         return new Promise(() => {});  // the page is going away
       }
-      await wait(Math.min(1000 * 2 ** i, MAX_WAIT_MS));
+      // Back online: find out quickly whether this page can still recover.
+      await wait(online ? 1000 : Math.min(1000 * 2 ** i, MAX_WAIT_MS));
     }
   }
 }

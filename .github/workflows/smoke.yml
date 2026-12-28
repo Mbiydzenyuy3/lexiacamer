@@ -1,7 +1,9 @@
 name: Live site check
 
-# After every production release, and whenever this check itself changes.
+# After every production release, every morning, and when this check changes.
 on:
+  schedule:
+    - cron: '23 5 * * *'
   deployment_status:
   workflow_dispatch:
   pull_request:
