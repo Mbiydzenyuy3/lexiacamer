@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Lightbulb, Play, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { phonicsData } from './i18n';
 import speechEngine from './speech';
@@ -13,6 +13,13 @@ export default function PhonicsLab({ t, lang, onPhonemeAttempt }) {
   const [targetItem, setTargetItem] = useState(null);
   const [score, setScore] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
+  // Set from a right answer until the next sound: more taps on the same tile
+  // are excitement, not more answers.
+  const answered = useRef(false);
+  const timers = useRef([]);
+  const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)); };
+  const cancelTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => cancelTimers, []);
 
   const categories = useMemo(() => [
     { key: 'all',        label: t.categoryAll },
@@ -27,6 +34,7 @@ export default function PhonicsLab({ t, lang, onPhonemeAttempt }) {
   }, [activeCategory]);
 
   const startChallenge = useCallback(() => {
+    answered.current = false;
     setIsChallengeMode(true);
     setScore(0);
     const randomItem = filtered[Math.floor(Math.random() * filtered.length)];
@@ -35,24 +43,30 @@ export default function PhonicsLab({ t, lang, onPhonemeAttempt }) {
   }, [filtered, lang]);
 
   const stopChallenge = useCallback(() => {
+    cancelTimers();
+    setShowCelebration(false);
+    setPlayingTile(null);
     setIsChallengeMode(false);
     setTargetItem(null);
   }, []);
 
   const handleTap = useCallback((item) => {
+    if (answered.current) return;
     setPlayingTile(item.letter);
-    
+
     if (isChallengeMode && targetItem) {
       if (item.letter === targetItem.letter) {
         // Correct! Award stars and extend the shared "in a row" streak.
+        answered.current = true;
         setScore(s => s + 1);
         onPhonemeAttempt?.(item.letter, true);
         speechEngine.speakCelebration(lang);
         setShowCelebration(true);
-        setTimeout(() => setShowCelebration(false), 2000);
+        later(() => setShowCelebration(false), 2000);
 
         // Next sound
-        setTimeout(() => {
+        later(() => {
+          answered.current = false;
           const nextItem = filtered[Math.floor(Math.random() * filtered.length)];
           setTargetItem(nextItem);
           speechEngine.speakLetter(nextItem.letter, lang);
@@ -67,7 +81,7 @@ export default function PhonicsLab({ t, lang, onPhonemeAttempt }) {
       speechEngine.speakLetter(item.letter, lang);
     }
 
-    setTimeout(() => setPlayingTile(null), 600);
+    later(() => setPlayingTile(null), 600);
   }, [isChallengeMode, targetItem, lang, filtered, onPhonemeAttempt]);
 
   const repeatSound = useCallback(() => {

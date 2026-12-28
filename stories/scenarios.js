@@ -6,6 +6,12 @@
 const s = (title, given, when, then) => ({ title, given, when, then });
 
 export const SCENARIOS = {
+  onboarding: [
+    s('The connection drops as Start is pressed', 'a first visit on weak mobile data', 'the connection drops just as Start is pressed', 'the loading screen waits, and the app opens by itself when the connection returns'),
+  ],
+  home: [
+    s('Tapping everything, very fast', 'a small child with the phone', 'they tap anything and everything, hundreds of times', 'nothing breaks, and stars are only given for real answers'),
+  ],
   today: [
     s('Practising hard sounds', 'Amina often misses TH, A and NG', 'she taps Start', 'she practises those three sounds'),
     s('A wrong answer', 'the sound is TH', 'she taps another letter', 'the sound plays again, and nothing says "wrong"'),

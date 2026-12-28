@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import ErrorBoundary from './ErrorBoundary'
 import Landing from './Landing'
+import { loadWithRetry } from './lib/loadApp'
 import { retryPendingTester, retryPendingFeedback } from './lib/supabase'
 import './index.css'
 
@@ -26,7 +27,7 @@ import './index.css'
  */
 
 // AppRoot, not App: it wraps the app in parent sign-in (see AppRoot.jsx).
-const App = lazy(() => import('./AppRoot'))
+const App = lazy(() => loadWithRetry(() => import('./AppRoot')))
 
 /** Shown only while a chunk is in flight. Deliberately tiny and instant. */
 function Splash() {

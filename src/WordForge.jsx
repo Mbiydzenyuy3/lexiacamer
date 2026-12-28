@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { wordData } from './i18n';
 import { Trophy, Star, Flame, Volume2, Lightbulb, SkipForward, RotateCcw, HelpCircle, CheckCircle2, Leaf, Soup, Package, ChefHat, Beef, Circle, Fish, ConciergeBell, Wheat, Carrot, User, Crown, UserCheck, UserSquare, Heart, Smile, Building2, Tent, Trees, Mountain, Waves, Home, MapPin, TreePine, CloudRain, Sun, Bird, Droplets } from 'lucide-react';
 import speechEngine from './speech';
@@ -42,7 +42,10 @@ const FORGE_STORAGE_KEY = 'lexia_forge_state';
 function loadForgeState() {
   try {
     const raw = localStorage.getItem(FORGE_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const s = raw && JSON.parse(raw);
+    if (s && typeof s.category === 'string' && Number.isInteger(s.wordIndex) && s.wordIndex >= 0) {
+      return { category: s.category, wordIndex: s.wordIndex, score: Number(s.score) || 0 };
+    }
   } catch (e) { /* ignore */ }
   return { category: 'all', wordIndex: 0, score: 0 };
 }
@@ -61,6 +64,14 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
   const [showCelebration, setShowCelebration] = useState(false);
   const [hintVisible, setHintVisible] = useState(false);
   const [completed, setCompleted] = useState(false);
+  // This attempt already has its result (recorded with the last letter; only
+  // showing it waits). Skip or Undo in that moment must not record it again,
+  // and the delayed effects must not land on the next word.
+  const settled = useRef(false);
+  const timers = useRef([]);
+  const later = (fn, ms) => { timers.current.push(setTimeout(fn, ms)); };
+  const cancelTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  useEffect(() => cancelTimers, []);
 
   const categories = useMemo(() => [
     { key: 'all',    label: t.forgeCategoryAll },
@@ -97,6 +108,9 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
 
   // Reset when category or word changes
   useEffect(() => {
+    cancelTimers();
+    settled.current = false;
+    setShowCelebration(false);
     setSelected([]);
     setUsedKeys([]);
     setResult(null);
@@ -104,7 +118,7 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
   }, [wordIndex, category]);
 
   const handleLetterPick = useCallback((letter, idx) => {
-    if (result) return;
+    if (result || settled.current) return;
     if (usedKeys.includes(idx)) return;
     if (selected.length >= targetWord.length) return;
 
@@ -120,27 +134,30 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
     // Auto-check when all slots filled
     if (newSelected.length === targetWord.length) {
       const attempt = newSelected.join('');
-      setTimeout(() => {
+      settled.current = true;
+      if (attempt === targetWord) {
+        setProgress(p => ({ ...p, score: p.score + 1 }));
+        onWordCorrect();
+      } else {
+        // Record the letters the child SHOULD have placed (the target's
+        // letters at the wrong positions), not the distractor they picked -
+        // otherwise the Parent Dashboard blames letters that aren't even in
+        // the word.
+        onWordMissed(targetWord.split('').filter((l, i) => attempt[i] !== l));
+      }
+      later(() => {
         if (attempt === targetWord) {
           setResult('correct');
-          setProgress(p => ({ ...p, score: p.score + 1 }));
-          onWordCorrect();
           speechEngine.speakCelebration(lang);
 
           // Show confetti briefly
           setShowCelebration(true);
-          setTimeout(() => setShowCelebration(false), 2500);
+          later(() => setShowCelebration(false), 2500);
         } else {
           setResult('wrong');
-          // Record the letters the child SHOULD have placed (the target's
-          // letters at the wrong positions), not the distractor they picked -
-          // otherwise the Parent Dashboard blames letters that aren't even in
-          // the word.
-          const missedLetters = targetWord.split('').filter((letter, i) => attempt[i] !== letter);
-          onWordMissed(missedLetters);
-
           // Shake & reset after 1.2s
-          setTimeout(() => {
+          later(() => {
+            settled.current = false;
             setSelected([]);
             setUsedKeys([]);
             setResult(null);
@@ -160,6 +177,7 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
   }, [wordIndex, words.length, onRoundComplete]);
 
   const handleSkip = useCallback(() => {
+    if (settled.current) { handleNext(); return; }
     // Only count letters the child actually placed and got wrong. Skipping an
     // untouched word would otherwise log every letter as "missed" and swamp the
     // Parent Dashboard's practice ranking. An empty attempt still breaks the
@@ -172,7 +190,7 @@ export default function WordForge({ t, lang, stats, onWordCorrect, onWordMissed,
   }, [handleNext, onWordMissed, targetWord, selected]);
 
   const handleUndo = useCallback(() => {
-    if (result || selected.length === 0) return;
+    if (result || settled.current || selected.length === 0) return;
     // Remove the last placed letter and free its tile
     setSelected(prev => prev.slice(0, -1));
     setUsedKeys(prev => prev.slice(0, -1));
