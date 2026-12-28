@@ -30,3 +30,4 @@ dist-e2e/
 test-results/
 playwright-report/
 storybook-static/
+.storybook/storybook.lock
