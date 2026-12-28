@@ -8,6 +8,7 @@
  *   match  text or aria-label of the button (English), as a regular expression
  *   does   what happens
  *   to     the screen it leads to, if any
+ *   story  the story that shows it, when it is not the first one
  *   many   true when several buttons share the rule (letters, pictures)
  */
 const back = { match: /^Go back$/, does: 'Leaves this screen', to: 'Home' };
@@ -20,6 +21,7 @@ export const SPEC = {
   home: {
     title: 'Child/2 Home', purpose: 'One tap to any game. Shows words, streak and stars.',
     controls: [
+      { match: /^Today's 5 minutes/, label: 'Today\'s 5 minutes', does: 'Opens today\'s practice. Shows a tick once it is done; it can still be played again.', to: 'Today\'s 5 minutes' },
       { match: /stars: open Sticker Book/, label: 'The star count', does: 'Opens the stickers', to: 'Sticker Book' },
       { match: /^Phonics Lab/, does: 'Opens letter sounds', to: 'Phonics Lab' },
       { match: /^Word Forge/, does: 'Opens spelling', to: 'Word Forge' },
@@ -56,6 +58,15 @@ export const SPEC = {
   stickers: {
     title: 'Child/6 Sticker Book', purpose: 'Spend stars on stickers.',
     controls: [back, { match: /^Unlock/, label: 'Unlock', does: 'Only shown with enough stars: spends them, unlocks the sticker, confetti', many: true }],
+  },
+  today: {
+    title: 'Child/8 Today\'s 5 minutes', purpose: 'One big button on Home. It picks the sounds THIS child gets wrong, so nobody has to choose what to practise. Works offline: the app already counts missed sounds.',
+    controls: [
+      { match: /^Start$/, does: 'Begins with the child\'s hardest sounds' },
+      { match: /^Hear it$/, does: 'Plays the sound to find', story: 'Question' },
+      { match: /^[A-Z]{1,2}$/, story: 'Question', label: 'A letter', does: 'Right: next sound. Wrong: plays the sound again, and says nothing else.', many: true },
+      { match: /^Done$/, does: 'Goes back. Today was already marked done at the last sound.', to: 'Home', story: 'Finished' },
+    ],
   },
   settings: {
     title: 'Child/7 Settings', purpose: 'Easier-to-read letters, and which voice says the sounds.',
@@ -99,24 +110,15 @@ export const SPEC = {
 
 /** Not built. These wait for a yes before anyone writes app code. */
 export const PROPOSED = {
-  today: {
-    title: 'Proposed/1 Today\'s 5 minutes', purpose: 'One big button on Home. It picks the sounds THIS child gets wrong, so nobody has to choose what to practise. Works offline: the app already counts missed sounds.',
-    controls: [
-      { match: /^Start$/, does: 'Begins with the child\'s hardest sounds' },
-      { match: /^Hear it$/, does: 'Plays the sound to find' },
-      { match: /^[A-Z]{1,2}$/, label: 'A letter', does: 'Right: next sound. Wrong: plays the sound again.', many: true },
-      { match: /^Done$/, does: 'Marks today as done', to: 'Home' },
-    ],
-  },
   flip: {
-    title: 'Proposed/2 Word Flip', purpose: 'Change one letter, read a new word: cat, bat, hat. It breaks the habit of guessing.',
+    title: 'Proposed/1 Word Flip', purpose: 'Change one letter, read a new word: cat, bat, hat. It breaks the habit of guessing.',
     controls: [
       { match: /^Change to /, label: 'Another first letter', does: 'Swaps the first letter and lights it', many: true },
       { match: /^Say it fast$/, does: 'Plays the sounds in a row, after the child has tried' },
     ],
   },
   check: {
-    title: 'Proposed/3 Where to start', purpose: 'Six quick taps on first use, so a 12-year-old does not start with baby steps. No score, no "wrong", and it can be skipped.',
+    title: 'Proposed/2 Where to start', purpose: 'Six quick taps on first use, so a 12-year-old does not start with baby steps. No score, no "wrong", and it can be skipped.',
     controls: [
       { match: /^Hear it$/, does: 'Plays the sound or word' },
       { match: /^[a-z]{1,5}$/, label: 'An answer', does: 'Moves on, right or wrong, without saying which', many: true },

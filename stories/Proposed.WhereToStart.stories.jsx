@@ -5,7 +5,7 @@ import SpecTable from './SpecTable';
 import { PROPOSED } from './spec';
 
 const docs = { page: () => <><Title /><SpecTable spec={PROPOSED.check} /><Primary /><Stories includePrimary={false} /></> };
-export default { title: "Proposed/3 Where to start", component: WhereToStart, tags: ['autodocs'], parameters: { docs } };
+export default { title: "Proposed/2 Where to start", component: WhereToStart, tags: ['autodocs'], parameters: { docs } };
 
 export const FirstQuestion = { args:{ } };
 export const WordQuestion = { args:{ at: 3 } };

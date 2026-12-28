@@ -9,9 +9,9 @@ export const Map = {
     <div style={{ fontFamily: 'system-ui', padding: 32, maxWidth: 900, margin: '0 auto' }}>
       <h1>Every screen, before it is built</h1>
       <ol>
-        <li>A new screen starts under <b>Proposed</b>: a mock-up you can tap, and a list of what each button does.</li>
+        <li>A new screen starts under <b>Proposed</b>: a mock-up you can tap, what each button does, and scenarios for what happens in real life.</li>
         <li>You say yes, or what to change. No app code is written before that.</li>
-        <li>It is built to match, and moves to its own section. A test fails if a button was added, removed or renamed without being agreed here.</li>
+        <li>It is built to match, and moves to its own section. A test fails if a button was added, removed or renamed without being agreed here, or if a scenario has no test.</li>
       </ol>
       {[['In the app', SPEC], ['Proposed, waiting for a yes', PROPOSED]].map(([heading, set]) => (
         <section key={heading}>

@@ -25,6 +25,8 @@ import PhonicsLab from './PhonicsLab';
 import WordForge from './WordForge';
 import Settings from './Settings';
 import BlendGame from './BlendGame';
+import Today from './Today';
+import { soundsForToday, isDoneToday, finishToday } from './todayPlan';
 import ParentDashboard from './ParentDashboard';
 import StickerBook from './StickerBook';
 import Onboarding from './Onboarding';
@@ -358,6 +360,17 @@ export default function App() {
         return <StickerBook t={t} stats={stats} unlockedStickers={unlockedStickers} onUnlockSticker={handleUnlockSticker} onBack={() => setScreen('home')} />;
       case 'phonics':
         return <PhonicsLab t={t} lang={lang} stats={stats} onPhonemeAttempt={handlePhonemeAttempt} />;
+      case 'today':
+        return (
+          <Today
+            t={t}
+            name={user.name}
+            sounds={soundsForToday(missedPhonemes, state.today.practised)}
+            onAttempt={(letter, correct) => record('phoneme_attempt', { source: 'today', letter, correct })}
+            onFinish={(firstTry) => setState(s2 => ({ ...s2, today: finishToday(s2.today, firstTry) }))}
+            onHome={() => setScreen('home')}
+          />
+        );
       case 'blend':
         return (
           <BlendGame
@@ -380,7 +393,7 @@ export default function App() {
           />
         );
       default:
-        return <HomeScreen t={t} lang={lang} user={user} onNavigate={handleNavigate} stats={stats} />;
+        return <HomeScreen t={t} lang={lang} user={user} onNavigate={handleNavigate} stats={stats} todayDone={isDoneToday(state.today)} />;
     }
   };
 

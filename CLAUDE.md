@@ -19,9 +19,9 @@ Review depth: `.ai/REVIEW_RULES.md`. Before calling a task done, run `npm run li
 
 ## Storybook first (UI work)
 No new or changed screen is built until its storybook page is approved by the owner.
-1. Add it to `PROPOSED` in `stories/spec.js` (every control, what it does, where it leads) with a tappable mock-up in `stories/`. No `src/` changes yet.
+1. Add it to `PROPOSED` in `stories/spec.js` (every control, what it does, where it leads) with a tappable mock-up in `stories/`, and its Given/When/Then scenarios in `stories/scenarios.js` (include offline, a wrong answer and a brand-new child). No `src/` changes yet.
 2. Show it (`npm run storybook`) and wait for a clear yes.
-3. Build it to match, move its entry to `SPEC`, and give each state a story (empty, normal, error, long text).
+3. Build it to match, move its entry to `SPEC`, and give each state a story (empty, normal, error, long text) and each scenario a browser test of the same name in `tests/e2e/`.
 `stories/spec.test.jsx` fails when a button and the spec disagree. Change the spec only with the owner's agreement, never just to make the test pass.
 
 ## Skill routing
