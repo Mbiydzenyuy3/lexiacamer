@@ -4,11 +4,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist', 'dev-dist', 'dist-e2e', 'content', 'coverage', 'test-results'] },
+  { ignores: ['dist', 'dev-dist', 'dist-e2e', 'storybook-static', 'content', 'coverage', 'test-results'] },
 
   // The app: runs in the browser, JSX, React hooks rules.
   {
-    files: ['src/**/*.{js,jsx}'],
+    files: ['src/**/*.{js,jsx}', 'stories/**/*.{js,jsx}', '.storybook/**/*.{js,jsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -53,4 +53,7 @@ export default [
     files: ['**/*.test.{js,jsx}', 'tests/e2e/**/*.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
+
+  // Stories export many things per file by design; Storybook handles the reload.
+  { files: ['stories/**', '.storybook/**'], rules: { 'react-refresh/only-export-components': 'off' } },
 ];
