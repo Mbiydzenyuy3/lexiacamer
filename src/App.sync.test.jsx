@@ -21,7 +21,11 @@ const linked = () => queueEvent({
   ...defaultState(), user: { name: 'Ada', avatar: 'lion' }, studentId: 's1', deviceToken: 't'.repeat(64),
 }, 'word_completed');
 
-beforeEach(() => { localStorage.clear(); rpc.mockReset(); });
+// jsdom has no audio: play() returns undefined there, a promise in a browser.
+beforeEach(() => {
+  localStorage.clear(); rpc.mockReset();
+  vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue();
+});
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 describe('playing while a sync is on the way', () => {
