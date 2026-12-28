@@ -1,0 +1,6 @@
+\set n random(1, 5000)
+begin;
+select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-' || lpad(:n::text, 12, '0'), true);
+set local role authenticated;
+select * from search_schools_all(substr(md5(:n::text), 1, 5));
+commit;

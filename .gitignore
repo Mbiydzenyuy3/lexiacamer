@@ -24,3 +24,8 @@ content/
 
 # Raw voice recordings: private source material, never published.
 /recordings
+
+# Browser test output
+dist-e2e/
+test-results/
+playwright-report/

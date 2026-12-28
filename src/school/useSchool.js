@@ -9,7 +9,18 @@ import { supabase } from '../lib/supabase';
  * parent gets none and someone who chose "school" on the signup screen still
  * gets none. The UI routes on the answer rather than on the claim.
  */
+const CONTEXT_KEY = 'lexia_school_context';
+
+/** The last answer for THIS adult, for when the connection drops. */
+function readContext(userId) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CONTEXT_KEY));
+    return c?.userId === userId ? c : null;
+  } catch { return null; }
+}
+
 export function useSchoolContext(session) {
+  const userId = session?.user?.id;
   const [schools, setSchools] = useState(null);   // null = still asking
   const [classes, setClasses] = useState([]);
 
@@ -17,16 +28,31 @@ export function useSchoolContext(session) {
     if (!supabase || !session) { setSchools(null); return undefined; }
     let cancelled = false;
     (async () => {
-      const [{ data: s }, { data: c }] = await Promise.all([
+      const [a, b] = await Promise.all([
         supabase.rpc('my_schools'),
         supabase.rpc('my_classes'),
       ]);
+      if (a.error || b.error) throw a.error || b.error;
       if (cancelled) return;
-      setSchools(s || []);
-      setClasses(c || []);
-    })().catch(() => { if (!cancelled) setSchools([]); });
+      setSchools(a.data || []);
+      setClasses(b.data || []);
+      try {
+        localStorage.setItem(CONTEXT_KEY, JSON.stringify({
+          userId, schools: a.data || [], classes: b.data || [],
+        }));
+      } catch { /* full or blocked */ }
+    })().catch(() => {
+      // A failed request is not the answer "no schools": a director on a bad
+      // line would be shown the parent's screens. Use what we last knew.
+      if (cancelled) return;
+      const last = readContext(userId);
+      setSchools(last?.schools || []);
+      setClasses(last?.classes || []);
+    });
     return () => { cancelled = true; };
-  }, [session]);
+  // The user, not the session object: a token refresh is not a new person.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   return {
     loading: schools === null,

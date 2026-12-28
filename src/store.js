@@ -17,7 +17,7 @@ import {
 import { supabase, isBackendConfigured } from './lib/supabase';
 import { DEFAULT_VOICE } from './letterSounds';
 
-const STORAGE_KEY = 'lexia_state_v2';
+export const STORAGE_KEY = 'lexia_state_v2';
 const LEGACY_KEY = 'lexia_state';
 /** Written by main.jsx when the parent presses Start on the landing page. */
 export const FIRST_LANG_KEY = 'lexia_first_lang';
@@ -27,6 +27,14 @@ export const FIRST_LANG_KEY = 'lexia_first_lang';
 const OUTBOX_MAX_AGE_DAYS = 60;
 /** Matches the server's per-call cap in sync_activity(). */
 export const SYNC_BATCH_LIMIT = 500;
+/**
+ * How many events may wait on the phone. localStorage holds about 5 MB, and
+ * once it is full saveState fails quietly and the child's stars stop being
+ * saved. A phone that was never linked keeps few: the server refuses anything
+ * from before the link anyway, and the stars live in `progress`, not here.
+ */
+export const OUTBOX_MAX_LINKED = 10_000;
+export const OUTBOX_MAX_UNLINKED = 500;
 
 /**
  * The server says this parent no longer has this child: it was deleted, from
@@ -89,19 +97,38 @@ export function migrateLegacy(legacy) {
   };
 }
 
+function capOutbox(outbox, linked) {
+  const max = linked ? OUTBOX_MAX_LINKED : OUTBOX_MAX_UNLINKED;
+  return outbox.length > max ? outbox.slice(-max) : outbox;
+}
+
+/**
+ * The parent's answer, with the id that makes creating the child idempotent.
+ * It is saved BEFORE the first attempt, so a retry after a lost reply, even
+ * after a reload, asks for the same child instead of making a second one.
+ */
+export function newConsent(version, childAssent) {
+  return { version, childAssent, requestId: crypto.randomUUID() };
+}
+
 export function loadState() {
   const base = defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      const consent = parsed.consent ?? null;
       return {
         ...base,
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) },
         user: { ...base.user, ...(parsed.user || {}) },
         progress: { ...base.progress, ...(parsed.progress || {}) },
-        outbox: Array.isArray(parsed.outbox) ? parsed.outbox : [],
+        outbox: capOutbox(Array.isArray(parsed.outbox) ? parsed.outbox : [],
+          Boolean(parsed.studentId)),
+        // Consent given in an older version of the app has no request id yet.
+        consent: consent?.childAssent && !consent.requestId && !parsed.studentId
+          ? newConsent(consent.version, true) : consent,
       };
     }
     const legacyRaw = localStorage.getItem(LEGACY_KEY);
@@ -133,7 +160,7 @@ export function queueEvent(state, kind, payload = {}) {
   return {
     ...state,
     progress: applyEvent(state.progress, event),
-    outbox: [...state.outbox, event],
+    outbox: capOutbox([...state.outbox, event], Boolean(state.studentId)),
   };
 }
 
@@ -146,45 +173,73 @@ export function pruneOutbox(outbox, now = Date.now()) {
   return kept.length === outbox.length ? outbox : kept;
 }
 
+/** The server understood the call and one of the events is unacceptable. */
+const isBadEvent = (err) => /^(22|23)/.test(err?.code || '');
+
+async function sendBatch(token, batch) {
+  const { error } = await supabase.rpc('sync_activity', { p_token: token, p_events: batch });
+  if (!error) return { done: batch.map(e => e.id) };
+  if (!isBadEvent(error)) return { done: [], error };
+  // One event the server can never accept would otherwise fail its whole batch
+  // on every retry, forever. Halve until it is alone, then give up on it only.
+  if (batch.length === 1) return { done: [batch[0].id] };
+  const mid = Math.ceil(batch.length / 2);
+  const first = await sendBatch(token, batch.slice(0, mid));
+  if (first.error) return first;
+  const second = await sendBatch(token, batch.slice(mid));
+  return { done: [...first.done, ...second.done], error: second.error };
+}
+
 /**
- * Push queued events to the server.
+ * Send one batch of queued events. Returns WHAT HAPPENED, not a new state:
+ * the child keeps playing while this waits on the network, so the caller must
+ * apply the outcome to the state as it is by then (applyPush).
  *
- * Returns the next state. Events are only dropped from the outbox once the
- * server has ACCEPTED them: a failed or offline sync leaves the queue intact
- * so nothing a child did is ever lost to a bad connection.
+ *   status: 'idle' nothing to do | 'ok' | 'failed' try again later
  */
-export async function syncOutbox(state) {
-  if (!isBackendConfigured || !supabase) return state;
-  if (!state.deviceToken || state.outbox.length === 0) return state;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return state;
+export async function pushOutbox(state) {
+  const idle = { status: 'idle', done: [] };
+  if (!isBackendConfigured || !supabase) return idle;
+  if (!state.deviceToken || state.outbox.length === 0) return idle;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return idle;
 
   const pending = pruneOutbox(state.outbox);
-  const batch = pending.slice(0, SYNC_BATCH_LIMIT);
-
+  if (pending.length === 0) return { status: 'ok', done: [] };
   try {
-    const { error } = await supabase.rpc('sync_activity', {
-      p_token: state.deviceToken,
-      p_events: batch,
-    });
+    const { done, error } = await sendBatch(state.deviceToken, pending.slice(0, SYNC_BATCH_LIMIT));
     // A dead token (child deleted, or grant expired): drop it and keep the
     // events. The next link re-issues a grant, or learns the child is gone.
     if (error?.code === '42501' && /invalid device token/i.test(error.message || '')) {
-      return { ...state, deviceToken: null, outbox: pending };
+      return { status: 'failed', done, deadToken: state.deviceToken };
     }
-    if (error) return pending === state.outbox ? state : { ...state, outbox: pending };
-
-    const sent = new Set(batch.map(e => e.id));
-    return {
-      ...state,
-      outbox: pending.filter(e => !sent.has(e.id)),
-      lastSyncedAt: new Date().toISOString(),
-    };
+    return { status: error ? 'failed' : 'ok', done };
   } catch {
-    // Network died mid-flight. Keep everything queued and try again later.
-    // Returning the SAME state object when nothing changed matters: the caller
-    // re-runs on state change, so a new object here would spin forever.
-    return pending === state.outbox ? state : { ...state, outbox: pending };
+    return { status: 'failed', done: [] };   // the network died mid-flight
   }
+}
+
+/**
+ * Fold a push's outcome into the CURRENT state: remove exactly the events the
+ * server has, and touch nothing else. Returns the same object when nothing
+ * changed, so callers do not re-render for it.
+ */
+export function applyPush(state, push) {
+  const done = new Set(push.done);
+  const pruned = pruneOutbox(state.outbox);
+  const outbox = done.size ? pruned.filter(e => !done.has(e.id)) : pruned;
+  const tokenDied = push.deadToken && push.deadToken === state.deviceToken;
+  if (outbox === state.outbox && !tokenDied) return state;
+  return {
+    ...state,
+    outbox,
+    deviceToken: tokenDied ? null : state.deviceToken,
+    lastSyncedAt: done.size ? new Date().toISOString() : state.lastSyncedAt,
+  };
+}
+
+/** Push once and return the next state, for callers with nothing in between. */
+export async function syncOutbox(state) {
+  return applyPush(state, await pushOutbox(state));
 }
 
 /**
@@ -256,12 +311,19 @@ export async function linkChild(state) {
     let studentId = state.studentId;
 
     if (!studentId) {
-      const { data, error } = await supabase.rpc('create_student', {
+      const args = {
         p_name: state.user.name,
         p_avatar: state.user.avatar || 'lion',
         p_consent_version: state.consent.version,
         p_child_assent: true,
-      });
+      };
+      const requestId = state.consent.requestId;
+      let { data, error } = await supabase.rpc('create_student',
+        requestId ? { ...args, p_request_id: requestId } : args);
+      // A database without migration 0022 does not know p_request_id.
+      if (error?.code === 'PGRST202' && requestId) {
+        ({ data, error } = await supabase.rpc('create_student', args));
+      }
       if (error) return state;
       studentId = data;
     }

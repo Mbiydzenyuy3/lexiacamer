@@ -7,7 +7,8 @@ grant usage on schema public to authenticated, anon;
 
 grant select, insert, update, delete
   on all tables in schema public to authenticated;
-grant execute on all functions in schema public to authenticated;
+-- Function grants come from the default privileges set in 00_local_shim.sql.
+-- Re-granting them all here would hide a function that was revoked on purpose.
 
 grant select on all tables in schema public to anon;
 grant insert on school_access_requests to anon;

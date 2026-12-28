@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist', 'dev-dist', 'content', 'coverage'] },
+  { ignores: ['dist', 'dev-dist', 'dist-e2e', 'content', 'coverage', 'test-results'] },
 
   // The app: runs in the browser, JSX, React hooks rules.
   {
@@ -36,7 +36,7 @@ export default [
 
   // Maintainer scripts and config files: Node, never shipped to the browser.
   {
-    files: ['scripts/**/*.mjs', '*.config.js'],
+    files: ['scripts/**/*.mjs', 'tests/**/*.{js,mjs}', '*.config.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -50,7 +50,7 @@ export default [
 
   // Tests.
   {
-    files: ['**/*.test.{js,jsx}'],
+    files: ['**/*.test.{js,jsx}', 'tests/e2e/**/*.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 ];

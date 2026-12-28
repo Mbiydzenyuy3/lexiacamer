@@ -42,6 +42,14 @@ the script says so and tells you to baseline it once:
 ./supabase/apply.sh "$DB_URL" --status                            # what is pending
 ```
 
+Run `--status` first on a live project and read the list: `0012`-`0017` were
+applied from another branch and should say `applied`. If they say `PENDING` on a
+database that already has class management, stop and baseline them instead.
+
+`0023` schedules a nightly clean-up through `pg_cron`. If it prints that it could
+not schedule it, enable **pg_cron** under Database -> Extensions and run the one
+line it shows you.
+
 It then prints the RLS status of every table. **Every row must read `RLS on`.** Anything reading `*** RLS OFF ***` is
 readable by anyone on the internet holding your public anon key.
 
@@ -78,8 +86,8 @@ the code never arrives is not a demo you recover from.
 ## 5. Verify
 
 ```bash
-npm test                    # 33 JS tests
-./supabase/tests/run.sh     # 157 SQL tests, against local Docker
+npm test                    # unit tests
+npm run test:db             # every SQL suite, against local Docker
 ```
 
 The SQL suite runs against a throwaway container, not your project: it is a

@@ -155,6 +155,7 @@ const i18n = {
 
     // Top bar
     dashboardLabel: "Dashboard",
+    loading: "Loading...",
   },
 
   fr: {
@@ -308,6 +309,7 @@ const i18n = {
 
     // Top bar
     dashboardLabel: "Tableau de bord",
+    loading: "Chargement...",
   },
 };
 
