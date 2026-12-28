@@ -1,7 +1,7 @@
 # LexiaCamer × Educlynk — Partnership Brief
 
 **What LexiaCamer is:** a simple, offline-capable reading/phonics app for young
-children (ages ~4–7). It teaches letter sounds (Phonics Lab) and spelling
+children (mainly ages 10 and up; younger children use it too). It teaches letter sounds (Phonics Lab) and spelling
 (Word Forge), rewards progress with stars/stickers, and gives adults a progress
 dashboard. It is its **own standalone platform** (a React PWA on its own domain).
 
