@@ -42,7 +42,10 @@ const FORGE_STORAGE_KEY = 'lexia_forge_state';
 function loadForgeState() {
   try {
     const raw = localStorage.getItem(FORGE_STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    const s = raw && JSON.parse(raw);
+    if (s && typeof s.category === 'string' && Number.isInteger(s.wordIndex) && s.wordIndex >= 0) {
+      return { category: s.category, wordIndex: s.wordIndex, score: Number(s.score) || 0 };
+    }
   } catch (e) { /* ignore */ }
   return { category: 'all', wordIndex: 0, score: 0 };
 }

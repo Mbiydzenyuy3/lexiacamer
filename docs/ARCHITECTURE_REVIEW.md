@@ -28,6 +28,11 @@ There is no application server. That decides several questions below.
 | Internal functions callable with the public key | Anyone could raise a school's billable count | Revoked (0022) | `19_scale_test.sql` |
 | No index behind `activity_events.device_grant_id` | Deleting one child scanned every family's activity (123 ms -> 10 ms at 1M rows) | Indexes (0022) | - |
 | Migrations 0012-0017 were live but in no pushed branch | The database could not be rebuilt from the repo | Recovered, with their tests | `run.sh` |
+| A child seen two ways (came back to a class; director who is also the parent) | Class list showed 8 words instead of 2 | Count each event once (0024) | `20_roster_test.sql` |
+| One bad value in the phone's saved state | The app crashed on every open, for good | Keep what is sound, replace the rest | `tests/e2e/edge-cases.spec.js` |
+| Connection drops as Start is pressed | Error screen that never recovered | Keep trying; one fresh page if files are gone | `src/lib/loadApp.test.js` |
+| Tapping a right answer again in Phonics Lab | Stars for every tap | One answer per sound | `src/gameTiming.test.jsx` |
+| Skip just after the last letter in Word Forge | The word counted as right and missed | One result per attempt | `src/gameTiming.test.jsx` |
 
 ## Design questions
 
@@ -55,8 +60,12 @@ Supabase plan.
 | 5,000 phones playing (one sync per 30 s) | 5,000 | 3 ms | 5 ms | 0 | 0 |
 | 5,000 phones reconnecting in the same instant | 5,000 | 3.8 s | 6.4 s | 0 | 0 |
 
-The slowest query is the class roster (about 22 ms alone, 250 ms with 40 at once).
-It is the next thing to improve if schools join in numbers.
+The slowest query is the class roster: about 10 ms alone, 230 ms with 40 at once
+on this machine (0024 made it about 10% faster). If schools join in numbers, the next step is a per-class
+summary row kept up to date as events arrive, like `progress`.
+
+On a simulated cheap phone (400 kbit/s, 400 ms, a quarter of the processor):
+readable in 4.5 s, playable in 8.2 s, and 0.4 s on every visit after.
 
 ## Still open from the plan
 
@@ -69,6 +78,7 @@ It is the next thing to improve if schools join in numbers.
 | `?ref=educlynk` attribution | 6.1 | Column exists; the app never records it |
 | Own domain | 0.1 | Still `lexiacamer.vercel.app` |
 | Full privacy policy page | 7.4 | Only a short section on the landing page |
+| Colour contrast | - | The brand green on white is 3.7:1; 4.5:1 is the accessible minimum. A design decision: `#047857` would pass |
 | Backups confirmed on | 7.4 | Owner to check in Supabase |
 | Own email sender for sign-in codes | SETUP 4 | Owner to check in Supabase |
 | Mobile Money payments | 0006 | Tables only |

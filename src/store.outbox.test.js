@@ -74,3 +74,17 @@ describe('creating the child', () => {
     expect(rpc.mock.calls[1][1]).not.toHaveProperty('p_request_id');
   });
 });
+
+describe('a damaged save', () => {
+  it('keeps what is sound and replaces only what is not', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      user: { name: 'Ada', avatar: 'lion' }, settings: null, outbox: [null, { id: 'ok' }], today: null,
+      progress: { words: 7, stars: 'many', streak: null, unlockedStickers: null, missedPhonemes: { TH: 2, A: 'x' } },
+    }));
+    const s = loadState();
+    expect(s.user.name).toBe('Ada');
+    expect(s.progress).toMatchObject({ words: 7, stars: 0, streak: 0, unlockedStickers: [], missedPhonemes: { TH: 2 } });
+    expect(s.outbox).toEqual([{ id: 'ok' }]);
+    expect(s.today.practised).toEqual({});
+  });
+});

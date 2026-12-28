@@ -114,20 +114,41 @@ export function newConsent(version, childAssent) {
   return { version, childAssent, requestId: crypto.randomUUID() };
 }
 
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const asObject = (v) => (isObject(v) ? v : {});
+const asCount = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
+
+/**
+ * Saved progress, whatever state it is in. One bad value here used to crash
+ * the app on every open, and reloading could not help: keep what is sound and
+ * replace only what is not.
+ */
+function soundProgress(saved) {
+  const p = { ...defaultState().progress, ...asObject(saved) };
+  return {
+    ...p,
+    words: asCount(p.words), stars: asCount(p.stars), streak: asCount(p.streak),
+    unlockedStickers: Array.isArray(p.unlockedStickers) ? p.unlockedStickers : [],
+    missedPhonemes: Object.fromEntries(
+      Object.entries(asObject(p.missedPhonemes)).filter(([, n]) => asCount(n) > 0)),
+  };
+}
+
 export function loadState() {
   const base = defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      const consent = parsed.consent ?? null;
+      const parsed = asObject(JSON.parse(raw));
+      const consent = isObject(parsed.consent) ? parsed.consent : null;
       return {
         ...base,
         ...parsed,
-        settings: { ...base.settings, ...(parsed.settings || {}) },
-        user: { ...base.user, ...(parsed.user || {}) },
-        progress: { ...base.progress, ...(parsed.progress || {}) },
-        outbox: capOutbox(Array.isArray(parsed.outbox) ? parsed.outbox : [],
+        settings: { ...base.settings, ...asObject(parsed.settings) },
+        user: { ...base.user, ...asObject(parsed.user) },
+        progress: soundProgress(parsed.progress),
+        today: { doneOn: parsed.today?.doneOn ?? null, practised: asObject(parsed.today?.practised) },
+        outbox: capOutbox(Array.isArray(parsed.outbox) ? parsed.outbox.filter((e) => e?.id) : [],
           Boolean(parsed.studentId)),
         // Consent given in an older version of the app has no request id yet.
         consent: consent?.childAssent && !consent.requestId && !parsed.studentId

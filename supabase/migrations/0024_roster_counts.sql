@@ -1,5 +1,5 @@
 -- ============================================================================
--- ROSTERS: right, then fast
+-- ROSTERS: count each event once
 --
 -- A child can be visible to an adult in more than one way: two enrolments
 -- (left and came back), or a director who is also the parent. Joining events
@@ -7,7 +7,9 @@
 -- now counted once if ANY window covers it.
 --
 -- The most-missed sound was also worked out by re-reading the whole class's
--- events for each pupil. It is now one pass.
+-- events for each pupil. It is now one pass. JIT is off for both: compiling
+-- costs more than it saves on a query that runs for milliseconds. Together
+-- about 10% faster; the point of this change is the right numbers.
 --
 -- What anybody may see is unchanged: the same windows, the same checks.
 -- ============================================================================
@@ -23,6 +25,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
+set jit = off
 as $$
   with allowed as (
     -- The caller must have a relationship to THIS CLASS, not merely to some
@@ -85,6 +88,7 @@ language sql
 stable
 security definer
 set search_path = public, pg_temp
+set jit = off
 as $$
   with allowed as (
     select 1 from school_members m
