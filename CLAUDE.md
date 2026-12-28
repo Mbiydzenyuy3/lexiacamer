@@ -17,6 +17,13 @@ Review depth: `.ai/REVIEW_RULES.md`. Before calling a task done, run `npm run li
 
 **Scope discipline is mandatory.** Only modify what the current task requires. Any change outside that scope must be explicitly flagged in the final report as `⚠️ OUT-OF-SCOPE CHANGE: <file> — <reason>` — never included silently. Run the `scope-guardian` agent before declaring a task done.
 
+## Storybook first (UI work)
+No new or changed screen is built until its storybook page is approved by the owner.
+1. Add it to `PROPOSED` in `stories/spec.js` (every control, what it does, where it leads) with a tappable mock-up in `stories/`. No `src/` changes yet.
+2. Show it (`npm run storybook`) and wait for a clear yes.
+3. Build it to match, move its entry to `SPEC`, and give each state a story (empty, normal, error, long text).
+`stories/spec.test.jsx` fails when a button and the spec disagree. Change the spec only with the owner's agreement, never just to make the test pass.
+
 ## Skill routing
 
 When the user's request matches an available skill, invoke it via the Skill tool. When in doubt, invoke the skill.
