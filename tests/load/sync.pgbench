@@ -1,0 +1,2 @@
+\set n random(1, 4999)
+select sync_activity(lpad(:n::text, 64, '0'), (select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'kind', 'word_completed', 'occurred_at', now())) from generate_series(1, 10)));

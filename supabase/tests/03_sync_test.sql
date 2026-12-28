@@ -69,11 +69,11 @@ select expect_count('S08 back-dated event before the grant is dropped',
           'kind', 'word_completed',
           'occurred_at', '2026-01-01')))), 0);
 
-select expect_count('S09 future-dated event is dropped',
+select expect_count('S09 future-dated event is kept, and dated now',
        (select sync_activity(:'tok', jsonb_build_array(jsonb_build_object(
           'id', '50000000-0000-0000-0000-000000000004',
           'kind', 'word_completed',
-          'occurred_at', (now() + interval '10 days')::text)))), 0);
+          'occurred_at', (now() + interval '10 days')::text)))), 1);
 
 -- --- a bad token gets nothing ----------------------------------------------
 select expect_denied('S10 invalid token is rejected', $sql$

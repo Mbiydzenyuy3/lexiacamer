@@ -5,9 +5,10 @@ import { getAvatarIcon } from './avatars';
 import speechEngine from './speech';
 import { warmVoice } from './letterSounds';
 import {
-  loadState, saveState, queueEvent, syncOutbox,
+  loadState, saveState, queueEvent, pushOutbox, applyPush, newConsent, STORAGE_KEY,
   fetchServerProgress, reconcile, forgetServerLink, eraseChild, startLink,
 } from './store';
+import { startSyncLoop } from './syncLoop';
 import { useAuth } from './auth/AuthProvider';
 import SignIn from './auth/SignIn';
 import ParentOnboarding from './auth/ParentOnboarding';
@@ -116,25 +117,25 @@ export default function App() {
   // Persist state
   useEffect(() => { saveState(state); }, [state]);
 
-  // Drain the outbox on a timer and whenever the connection returns - NOT on
-  // every state change, which would retry instantly in a tight loop against a
-  // failing server. Events stay queued until accepted, so a bad connection
-  // never costs a child their progress.
+  // The app open in two tabs (or a tab and the installed app) shares one
+  // saved state. Take the other tab's changes as they land, or this one would
+  // write its older copy over them on the child's next tap.
   useEffect(() => {
-    if (isOffline) return;
-    let cancelled = false;
-    const flush = () => {
-      setState(current => {
-        if (current.outbox.length === 0) return current;
-        syncOutbox(current).then(next => {
-          if (!cancelled && next !== current) setState(next);
-        });
-        return current;
-      });
-    };
-    flush();
-    const timer = setInterval(flush, 30_000);
-    return () => { cancelled = true; clearInterval(timer); };
+    const onStorage = (e) => { if (e.key === STORAGE_KEY && e.newValue) setState(loadState()); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Drain the outbox in the background. The result is applied to whatever the
+  // state is when the answer arrives, never to the copy that was sent: the
+  // child keeps playing meanwhile, and those stars must survive.
+  useEffect(() => {
+    if (isOffline) return undefined;
+    return startSyncLoop({
+      getState: () => stateRef.current,
+      push: pushOutbox,
+      apply: (push) => setState(current => applyPush(current, push)),
+    });
   }, [isOffline]);
 
   // Once an adult signs in, attach this device's child to their account and
@@ -245,10 +246,10 @@ export default function App() {
   // arrow instead.
   const needsSignIn = screen === 'parent_dashboard' && auth.available && !auth.session;
   const needsParentOnboarding =
-    screen === 'parent_dashboard' && Boolean(auth.session) && !school.isSchoolUser
+    screen === 'parent_dashboard' && Boolean(auth.session) && !school.loading && !school.isSchoolUser
     && Boolean(state.studentId) && !state.onboardedAt;
   const needsConsent =
-    screen === 'parent_dashboard' && Boolean(auth.session) && !school.isSchoolUser
+    screen === 'parent_dashboard' && Boolean(auth.session) && !school.loading && !school.isSchoolUser
     && !state.consent?.childAssent;
   const isFocusedFlow = screen === 'onboarding' || needsSignIn || needsConsent
     || needsParentOnboarding || Boolean(inviteToken);
@@ -289,6 +290,11 @@ export default function App() {
         if (auth.available && !auth.session) {
           return <SignIn t={t} onBack={() => setScreen('home')} />;
         }
+        // Asking a director for consent to share "their child" because the
+        // answer had not arrived yet is worse than a moment's wait.
+        if (auth.session && school.loading) {
+          return <div className="screen"><p className="auth-status" role="status">{t.loading}</p></div>;
+        }
         // A teacher or director lands on their class roster, not on a child's
         // progress screen.
         if (school.isSchoolUser) {
@@ -309,7 +315,7 @@ export default function App() {
               childName={user.name}
               childDeclined={state.consent?.childAssent === false}
               onAgree={(childAssent) => setState(s2 => ({
-                ...s2, consent: { version: CONSENT_VERSION, childAssent },
+                ...s2, consent: newConsent(CONSENT_VERSION, childAssent),
               }))}
               onBack={() => setScreen('home')}
             />

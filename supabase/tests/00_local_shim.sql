@@ -62,3 +62,8 @@ begin
   perform set_config('request.jwt.claim.sub', coalesce(p_uid::text, ''), false);
 end;
 $$;
+
+-- Supabase grants EXECUTE on every new function to anon and authenticated BY
+-- NAME, through default privileges. `revoke ... from public` does not undo
+-- that, so without these lines the suite cannot see an exposed function.
+alter default privileges in schema public grant execute on functions to anon, authenticated;

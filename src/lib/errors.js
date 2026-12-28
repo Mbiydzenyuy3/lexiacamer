@@ -21,6 +21,8 @@ const BY_CODE = {
     'That value is not allowed. Check it and try again.',
   42501: () =>
     'You do not have permission to do that. Only a director can.',
+  PT429: () =>
+    'Too many tries in a short time. Wait a little and try again.',
   42883: () =>
     'This feature is not set up on the server yet.',
   PGRST202: () =>

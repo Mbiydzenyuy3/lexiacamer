@@ -1,0 +1,64 @@
+name: CI
+
+# Every change to a branch that matters is checked before it can reach main,
+# which Vercel publishes to the live site.
+on:
+  pull_request:
+  push:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run audit
+
+  database:
+    name: Database, integration, browser, load
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: lexia }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -d lexia" --health-interval 2s
+          --health-timeout 2s --health-retries 30
+    env:
+      LEXIA_TEST_DB: postgresql://postgres:test@localhost:5432/lexia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Security and database suites
+        run: npm run test:db
+      - name: Fresh schema for the app tests
+        run: npm run test:db -- --schema-only
+      - run: npm run test:integration
+      - run: npm run test:e2e
+      - name: Load test (2,000 phones)
+        run: |
+          psql "$LEXIA_TEST_DB" -q -f tests/load/seed.sql > /dev/null
+          PHONES=2000 npm run test:load
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-traces, path: test-results }

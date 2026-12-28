@@ -15,7 +15,11 @@
     "outreach": "node scripts/outreach.mjs",
     "recording-guide": "node scripts/recording-guide.mjs",
     "meta:check": "node scripts/meta-check.mjs",
-    "schedule": "node scripts/schedule.mjs"
+    "schedule": "node scripts/schedule.mjs",
+    "test:db": "./supabase/tests/run.sh",
+    "test:integration": "vitest run -c vitest.integration.config.js",
+    "test:e2e": "playwright test",
+    "test:load": "node tests/load/phones.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
@@ -26,12 +30,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@vitejs/plugin-react": "^4.2.1",
     "eslint": "^10.11.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.12.0",
     "jsdom": "^30.1.1",
+    "pg": "^8.23.1",
     "vite": "^7.3.6",
     "vitest": "^5.0.2"
   }

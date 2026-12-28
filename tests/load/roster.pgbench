@@ -1,0 +1,7 @@
+\set s random(1, 100)
+\set c (:s - 1) * 5 + random(1, 5)
+begin;
+select set_config('request.jwt.claim.sub', 'a0000000-0000-0000-0000-' || lpad((5000 + :s)::text, 12, '0'), true);
+set local role authenticated;
+select * from class_roster(('d0000000-0000-0000-0000-' || lpad(:c::text, 12, '0'))::uuid);
+commit;
