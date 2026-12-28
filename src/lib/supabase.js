@@ -111,8 +111,12 @@ export async function retryPendingTester() {
   const sb = await getSupabase();
   if (!sb) return;
   try {
-    const { error } = await sb.from('testers').insert(payload);
+    const { error, status } = await sb.from('testers').insert(payload);
     if (alreadySaved(error)) { localStorage.removeItem('lexia_tester_pending'); return; }
+    // supabase-js answers with an error, rather than throwing, when there is no
+    // internet. Only a real refusal uses up a try: not being offline, not a
+    // database that is down, and not "slow down".
+    if (!(status >= 400 && status < 500 && status !== 429)) return;
     // A permanent rejection must not mean a failing round trip on EVERY app
     // load forever -- that is the exact cost the lazy client exists to avoid,
     // inflicted on the slowest connections.
@@ -182,11 +186,11 @@ export async function retryPendingFeedback() {
   try {
     // One at a time: a batch insert fails wholesale if any single row is a
     // duplicate from a previous partial send, which would strand the rest.
-    let allDone = true;
+    // Remove each note as it lands. Clearing the whole queue at the end would
+    // also erase one written while these were being sent.
     for (const { savedAt, ...row } of fresh) {
       const { error } = await sb.from('feedback').insert(row);
-      if (!alreadySaved(error)) allDone = false;
+      if (alreadySaved(error)) unqueueFeedback(row.id);
     }
-    if (allDone) localStorage.removeItem(FEEDBACK_KEY);
   } catch { /* still unreachable; try again next load */ }
 }
