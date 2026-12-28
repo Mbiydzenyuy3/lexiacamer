@@ -14,7 +14,7 @@ export default function HomeScreen({ t, user, onNavigate, stats, todayDone }) {
     <div className="screen">
       {/* Hero */}
       <div className="hero animate-fade-in" style={{ textAlign: 'center' }}>
-        <h1 className="hero-title" style={{ fontSize: '1.75rem' }}>Hi, {userName}</h1>
+        <h1 className="hero-title" style={{ fontSize: '1.75rem' }}>{t.homeHello} {userName}</h1>
         <p className="hero-subtitle" style={{ margin: '0 auto' }}>{t.appSubtitle}</p>
       </div>
 

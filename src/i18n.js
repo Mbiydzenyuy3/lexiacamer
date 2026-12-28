@@ -76,6 +76,7 @@ const i18n = {
 
     // Home: action grid
     defaultUserName: "Young Reader",
+    homeHello: "Hi,",
     todayTitle: "Today's 5 minutes",
     homeTodayDesc: "Three sounds, picked for you",
     homeTodayDone: "Done for today",
@@ -241,6 +242,7 @@ const i18n = {
 
     // Home: action grid
     defaultUserName: "Jeune Lecteur",
+    homeHello: "Salut,",
     todayTitle: "Tes 5 minutes du jour",
     homeTodayDesc: "Trois sons choisis pour toi",
     homeTodayDone: "C'est fait pour aujourd'hui",
