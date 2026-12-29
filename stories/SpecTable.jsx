@@ -1,11 +1,12 @@
 import React from 'react';
-import { SCENARIOS } from './scenarios';
-import { SPEC } from './spec';
+import { SCENARIOS, PROPOSED_SCENARIOS } from './scenarios';
+import { SPEC, PROPOSED } from './spec';
 
 /** The agreed behaviour, printed under a screen on its Docs page. */
 export default function SpecTable({ spec }) {
   const cell = { textAlign: 'left', padding: '8px 12px', borderBottom: '1px solid #ddd', verticalAlign: 'top' };
-  const scenarios = SCENARIOS[Object.keys(SPEC).find((k) => SPEC[k] === spec)] || [];
+  const keyIn = (all) => Object.keys(all).find((k) => all[k] === spec);
+  const scenarios = SCENARIOS[keyIn(SPEC)] || PROPOSED_SCENARIOS[keyIn(PROPOSED)] || [];
   const label = (re) => re.source.replace(/[\^$()]/g, '').replace(/\|/g, ' / ');
   return (
     <div style={{ fontFamily: 'system-ui', maxWidth: 820 }}>

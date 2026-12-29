@@ -110,6 +110,16 @@ export const SPEC = {
 
 /** Not built. These wait for a yes before anyone writes app code. */
 export const PROPOSED = {
+  signout: {
+    title: 'Proposed/3 Sign out', purpose: 'A parent can close the parent area, so a child or a visitor holding the phone cannot open it. Games and stars stay. Also on the consent screen and the class list, for someone who signed in with the wrong email.',
+    controls: [
+      { match: /^Go back$/, does: 'Leaves the parent area. The parent stays signed in.', to: 'Home' },
+      { match: /^Reset progress$/, does: 'Unchanged' },
+      { match: /^Sign out$/, does: 'Shown only when an adult is signed in. Asks to confirm first.', to: 'The question below it' },
+      { match: /^Cancel$/, does: 'Closes the question. Still signed in.' },
+      { match: /^Yes, sign out$/, does: 'Signs out on this phone only, with or without internet. Play keeps saving to the same child.', to: 'Home' },
+    ],
+  },
   flip: {
     title: 'Proposed/1 Word Flip', purpose: 'Change one letter, read a new word: cat, bat, hat. It breaks the habit of guessing.',
     controls: [

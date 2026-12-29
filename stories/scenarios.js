@@ -25,3 +25,14 @@ export const SCENARIOS = {
     s('Nothing is sent before both say yes', 'a parent has just signed in', 'the parent agrees and the child says yes', 'only then is the child saved online, and their progress follows'),
   ],
 };
+
+/** For screens still in PROPOSED: they get a browser test when they are built. */
+export const PROPOSED_SCENARIOS = {
+  signout: [
+    s('Handing the phone back after checking', 'a parent is signed in', 'they sign out and the child taps the parent area', 'it asks for an email and a code, and shows nothing about the child'),
+    s('Signing out with no internet', 'the phone is offline', 'the parent signs out', 'they are signed out at once, and are told that signing in again needs internet'),
+    s('Tapped by mistake', 'the parent meant to press something else', 'they tap Cancel', 'nothing changes and they are still signed in'),
+    s('Play not yet sent', 'the child has played offline', 'the parent signs out before it has been sent', 'it is still sent to the same child when the internet returns'),
+    s('A new child', 'nobody has ever signed in on this phone', 'the child opens any screen', 'there is no Sign out button anywhere'),
+  ],
+};
