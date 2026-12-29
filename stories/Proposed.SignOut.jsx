@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import ParentDashboard from '../src/ParentDashboard';
 import i18n from '../src/i18n';
+import ConfirmWindow from './Proposed.ConfirmWindow';
 
 /** MOCK-UP, not app code: the real dashboard with the proposed Sign out card. */
 const COPY = {
@@ -41,18 +42,10 @@ export function SignOut({ lang = 'en', offline = false }) {
         <button type="button" className="btn btn-outline w-full" onClick={() => setAsking(true)}>{c.out}</button>
       </div>
       {asking && (
-        <div onClick={(e) => { if (e.target === e.currentTarget) setAsking(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsking(false); }}
-          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: '1.25rem' }}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="signout-ask" className="card" style={{ width: '100%', maxWidth: 320, textAlign: 'center' }}>
-            <p id="signout-ask"><strong>{c.ask}</strong></p>
-            <p className="text-sm">{c.keep}</p>
-            {offline && <p className="text-sm" role="status">{c.offline}</p>}
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
-              <button type="button" autoFocus className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setAsking(false)}>{t.parentCancel}</button>
-              <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setAt('home')}>{c.yes}</button>
-            </div>
-          </div>
-        </div>
+        <ConfirmWindow title={c.ask} cancel={t.parentCancel} confirm={c.yes} onCancel={() => setAsking(false)} onConfirm={() => setAt('home')}>
+          <p>{c.keep}</p>
+          {offline && <p role="status">{c.offline}</p>}
+        </ConfirmWindow>
       )}
     </>
   );

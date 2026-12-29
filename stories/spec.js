@@ -110,6 +110,20 @@ export const SPEC = {
 
 /** Not built. These wait for a yes before anyone writes app code. */
 export const PROPOSED = {
+  confirmParent: {
+    title: 'Proposed/4 Confirm, parent', purpose: 'Anything that deletes, removes or gives something up opens a window first. It says exactly what will happen. Cancel, a tap outside, or Escape changes nothing.',
+    controls: [
+      { match: /^Reset progress$/, does: 'Opens the window. "Yes, reset" clears this phone, and the server copy if there is one.', to: 'After yes: First time' },
+      { match: /^Stop sharing with /, label: 'Stop sharing with the school', does: 'Opens the window. "Yes, stop" removes the child from the school\'s lists, past classes too.' },
+      { match: /^Delete .* data from LexiaCamer$/, label: 'Delete the child\'s data', does: 'Opens the window, with a box to delete the account too. "Yes, delete" removes the server copy; the stars stay on the phone.' },
+    ],
+  },
+  confirmSticker: {
+    title: 'Proposed/5 Confirm, stickers', purpose: 'Stars cannot be won back after a wrong tap, so the child is asked first, in few words.',
+    controls: [
+      { match: /^Unlock/, label: 'Unlock', does: 'Opens the window: the price, and how many stars will be left. "Yes, unlock" spends them. "Not now" keeps them.' },
+    ],
+  },
   signout: {
     title: 'Proposed/3 Sign out', purpose: 'A parent can close the parent area, so a child or a visitor holding the phone cannot open it. Games and stars stay. Also on the consent screen and the class list, for someone who signed in with the wrong email.',
     controls: [
