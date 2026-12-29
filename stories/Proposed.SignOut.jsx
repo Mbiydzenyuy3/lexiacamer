@@ -35,24 +35,26 @@ export function SignOut({ lang = 'en', offline = false }) {
   );
 
   const card = (
-    <div className="card" style={{ margin: '0 1.25rem 1.5rem', textAlign: 'center' }}>
-      {!asking ? (
-        <>
-          <p className="text-sm text-muted">{c.as} parent@example.com</p>
-          <button type="button" className="btn btn-outline w-full" onClick={() => setAsking(true)}>{c.out}</button>
-        </>
-      ) : (
-        <>
-          <p><strong>{c.ask}</strong></p>
-          <p className="text-sm">{c.keep}</p>
-          {offline && <p className="text-sm" role="status">{c.offline}</p>}
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
-            <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setAsking(false)}>{t.parentCancel}</button>
-            <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setAt('home')}>{c.yes}</button>
+    <>
+      <div className="card" style={{ margin: '0 1.25rem 1.5rem', textAlign: 'center' }}>
+        <p className="text-sm text-muted">{c.as} parent@example.com</p>
+        <button type="button" className="btn btn-outline w-full" onClick={() => setAsking(true)}>{c.out}</button>
+      </div>
+      {asking && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setAsking(false); }} onKeyDown={(e) => { if (e.key === 'Escape') setAsking(false); }}
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', padding: '1.25rem' }}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="signout-ask" className="card" style={{ width: '100%', maxWidth: 320, textAlign: 'center' }}>
+            <p id="signout-ask"><strong>{c.ask}</strong></p>
+            <p className="text-sm">{c.keep}</p>
+            {offline && <p className="text-sm" role="status">{c.offline}</p>}
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <button type="button" autoFocus className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setAsking(false)}>{t.parentCancel}</button>
+              <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setAt('home')}>{c.yes}</button>
+            </div>
           </div>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
   return <ParentDashboard t={t} stats={{ words: 42, stars: 180 }} missedPhonemes={{ TH: 6, A: 3 }} onBack={() => setAt('home')} onResetProgress={() => {}} yourData={card} />;
 }

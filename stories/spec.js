@@ -115,8 +115,8 @@ export const PROPOSED = {
     controls: [
       { match: /^Go back$/, does: 'Leaves the parent area. The parent stays signed in.', to: 'Home' },
       { match: /^Reset progress$/, does: 'Unchanged' },
-      { match: /^Sign out$/, does: 'Shown only when an adult is signed in. Asks to confirm first.', to: 'The question below it' },
-      { match: /^Cancel$/, does: 'Closes the question. Still signed in.' },
+      { match: /^Sign out$/, does: 'Shown only when an adult is signed in. Opens a confirmation window first.', to: 'The confirmation window' },
+      { match: /^Cancel$/, does: 'Closes the window, as does tapping outside it. Still signed in.' },
       { match: /^Yes, sign out$/, does: 'Signs out on this phone only, with or without internet. Play keeps saving to the same child.', to: 'Home' },
     ],
   },
