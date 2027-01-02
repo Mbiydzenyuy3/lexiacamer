@@ -52,6 +52,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Security and database suites
         run: npm run test:db
+      - name: Save, wipe and restore the database
+        run: npm run test:backup
       - name: Fresh schema for the app tests
         run: npm run test:db -- --schema-only
       - run: npm run test:integration

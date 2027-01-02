@@ -79,7 +79,7 @@ readable in 4.5 s, playable in 8.2 s, and 0.4 s on every visit after.
 | Own domain | 0.1 | Still `lexiacamer.vercel.app` |
 | Full privacy policy page | 7.4 | Only a short section on the landing page |
 | Colour contrast | - | The brand green on white is 3.7:1; 4.5:1 is the accessible minimum. A design decision: `#047857` would pass |
-| Backups confirmed on | 7.4 | Owner to check in Supabase |
+| Backups | 7.4 | Weekly, by hand, with `npm run backup`, until the project is on a paid plan |
 | Own email sender for sign-in codes | SETUP 4 | Owner to check in Supabase |
 | Mobile Money payments | 0006 | Tables only |
 | School management screens | 0012-0016 | On the unpushed `feature/schools-onboarding` branch |
