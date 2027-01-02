@@ -44,6 +44,7 @@ export default function PhonicsLab({ t, lang, onPhonemeAttempt }) {
 
   const stopChallenge = useCallback(() => {
     cancelTimers();
+    answered.current = false;   // the timer that clears it was just cancelled
     setShowCelebration(false);
     setPlayingTile(null);
     setIsChallengeMode(false);

@@ -51,10 +51,13 @@ describe('ConfirmWindow', () => {
 
   it('gives up waiting when the server never answers', async () => {
     vi.useFakeTimers();
-    show({ onConfirm: () => new Promise(() => {}) });
+    let stillWaiting;
+    show({ onConfirm: (w) => { stillWaiting = w; return new Promise(() => {}); } });
     await act(async () => yes().click());
+    expect(stillWaiting()).toBe(true);
     await act(async () => { vi.advanceTimersByTime(20_000); });
     expect(dialog().textContent).toContain('That did not work');
     expect(no().disabled).toBe(false);
+    expect(stillWaiting()).toBe(false);
   });
 });
