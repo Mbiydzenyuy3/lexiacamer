@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   defaultState, migrateLegacy, queueEvent, pruneOutbox, reconcile,
-  linkChild, forgetServerLink, eraseChild, loadState,
+  linkChild, forgetServerLink, eraseChild, loadState, STORAGE_KEY,
 } from './store';
 
 describe('queueEvent', () => {
@@ -226,6 +226,38 @@ describe('first run language', () => {
     localStorage.setItem('lexia_state_v2', JSON.stringify({ lang: 'en' }));
     localStorage.setItem('lexia_first_lang', 'fr');
     expect(loadState().lang).toBe('en');
+    localStorage.clear();
+  });
+});
+
+describe('stars survive the next thing the child does', () => {
+  // 5 words, 1 round, 20 sounds = 85 stars.
+  const played = () => {
+    let s = defaultState();
+    for (let i = 0; i < 5; i += 1) s = queueEvent(s, 'word_completed');
+    s = queueEvent(s, 'round_completed');
+    for (let i = 0; i < 20; i += 1) s = queueEvent(s, 'phoneme_attempt', { correct: true });
+    return s;
+  };
+  const row = { words: 5, streak: 25, stars: 85, unlocked_stickers: [], missed_phonemes: {} };
+
+  it('after merging with the server', () => {
+    const merged = reconcile({ ...played(), outbox: [] }, row);
+    expect(merged.progress.stars).toBe(85);
+    expect(queueEvent(merged, 'word_completed').progress.stars).toBe(90);
+    expect(queueEvent(merged, 'sticker_unlocked', { sticker_id: 'lion_cub' }).progress.stars).toBe(70);
+  });
+
+  it('after merging many times, with stickers bought and play still waiting to be sent', () => {
+    let s = queueEvent({ ...played(), outbox: [] }, 'sticker_unlocked', { sticker_id: 'lion_cub' });
+    for (let i = 0; i < 5; i += 1) s = reconcile(s, row);
+    expect(s.progress.stars).toBe(70);
+    expect(queueEvent(s, 'word_completed').progress.stars).toBe(75);
+  });
+
+  it('on a phone that saved them without their sources', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, progress: { words: 5, stars: 85, _rounds: 0 } }));
+    expect(queueEvent(loadState(), 'word_completed').progress.stars).toBe(90);
     localStorage.clear();
   });
 });

@@ -211,6 +211,23 @@ export function applyEvent(progress, event) {
   return next;
 }
 
+/**
+ * Make the running totals account for every star on show.
+ *
+ * applyEvent works the stars out again from words, rounds and sounds. Totals
+ * that arrive without their rounds and sounds (the server sends only the
+ * stars; old saves have only the stars) would lose the difference on the
+ * child's very next word. Stars with no known source are carried as sounds.
+ */
+export function keepStars(progress) {
+  const spent = progress.unlockedStickers.reduce((sum, id) => sum + (STICKER_COSTS[id] || 0), 0);
+  const known = progress.words * STARS_PER_WORD + (progress._rounds || 0) * STARS_PER_ROUND;
+  return {
+    ...progress,
+    _phonemes: Math.max(progress._phonemes || 0, (progress.stars + spent - known) / STARS_PER_PHONEME),
+  };
+}
+
 /** Build an event. `id` is client-generated so retries stay idempotent. */
 export function makeEvent(kind, payload = {}) {
   if (!EVENT_KINDS.includes(kind)) {
