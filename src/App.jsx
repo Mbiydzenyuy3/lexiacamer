@@ -13,12 +13,14 @@ import { useAuth } from './auth/AuthProvider';
 import SignIn from './auth/SignIn';
 import ParentOnboarding from './auth/ParentOnboarding';
 import ParentConsent from './auth/ParentConsent';
-import { CONSENT_VERSION, copyFor } from './consentCopy';
+import SignOutCard from './auth/SignOutCard';
+import { CONSENT_VERSION } from './consentCopy';
+import { confirmCopy } from './confirmCopy';
 import YourData from './auth/YourData';
 import { deleteChildData } from './lib/dataRights';
 import InviteRedeem from './auth/InviteRedeem';
 import SchoolDashboard from './school/SchoolDashboard';
-import { useSchoolContext } from './school/useSchool';
+import { forgetSchool, useSchoolContext } from './school/useSchool';
 import i18n from './i18n';
 import HomeScreen from './HomeScreen';
 import PhonicsLab from './PhonicsLab';
@@ -75,6 +77,10 @@ export default function App() {
   // Start new users straight on onboarding (no brief flash of Home first).
   const [screen, setScreen] = useState(state.user?.name ? 'home' : 'onboarding');
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  // What just happened, said once on the next screen ("You are signed out.").
+  const [notice, setNotice] = useState('');
+  // It is at the top of the page, and the button that caused it is at the bottom.
+  useEffect(() => { if (notice) window.scrollTo(0, 0); }, [notice, screen]);
   const auth = useAuth();
 
   // /invite/<token>: the link the onboarding script hands a director. Read
@@ -182,6 +188,7 @@ export default function App() {
   }, []);
 
   const handleNavigate = useCallback((target) => {
+    setNotice('');
     setScreen(target);
   }, []);
 
@@ -227,20 +234,24 @@ export default function App() {
   // When this phone is linked, erasing deletes the server copy first: resetting
   // only the phone would strand a record the parent can no longer reach.
   const handleEraseChild = useCallback(async () => {
-    try {
-      const next = await eraseChild(stateRef.current, {
-        online: !isOffline,
-        deleteServer: deleteChildData,
-      });
-      setState(next);
-      setScreen('onboarding');
-    } catch (err) {
-      // The reset card has no message slot, and silently not erasing is worse.
-      // "Connect to the internet" only when that is actually the problem.
-      const copy = copyFor(lang);
-      window.alert(err?.message === 'offline' ? copy.eraseNeedsInternet : copy.failed);
-    }
-  }, [isOffline, lang]);
+    // Throws when it did not happen; the confirmation window says why.
+    const next = await eraseChild(stateRef.current, {
+      online: !isOffline,
+      deleteServer: deleteChildData,
+    });
+    setState(next);
+    setScreen('onboarding');
+  }, [isOffline]);
+
+  // Closes the parent area on this phone. The link to the child stays, so play
+  // goes on being saved to the same child with nobody signed in.
+  const { signOut } = auth;
+  const handleSignOut = useCallback(async () => {
+    await signOut();
+    forgetSchool();
+    setNotice(confirmCopy(lang).signedOut);
+    setScreen('home');
+  }, [signOut, lang]);
 
   // Screens that own the whole viewport: child onboarding, adult sign-in, and
   // parent onboarding. These are focused one-task flows, so the app chrome
@@ -264,6 +275,11 @@ export default function App() {
     setInviteToken(null);
     setScreen('parent_dashboard');
   }, []);
+
+  const signOutCard = (isSchool) => auth.session && (
+    <SignOutCard lang={lang} email={auth.session.user?.email} childName={user.name}
+                 isOffline={isOffline} isSchool={isSchool} onSignOut={handleSignOut} />
+  );
 
   // Render current screen
   const renderScreen = () => {
@@ -305,6 +321,7 @@ export default function App() {
               schools={school.schools}
               classes={school.classes}
               onBack={() => setScreen('home')}
+              signOut={signOutCard(true)}
             />
           );
         }
@@ -320,6 +337,7 @@ export default function App() {
                 ...s2, consent: newConsent(CONSENT_VERSION, childAssent),
               }))}
               onBack={() => setScreen('home')}
+              signOut={signOutCard(false)}
             />
           );
         }
@@ -338,26 +356,32 @@ export default function App() {
         }
         return (
           <ParentDashboard
-            t={t} stats={stats} missedPhonemes={missedPhonemes}
+            t={t} lang={lang} childName={user.name} savedOnline={Boolean(state.studentId)}
+            stats={stats} missedPhonemes={missedPhonemes}
             onResetProgress={handleEraseChild} onBack={() => setScreen('home')}
-            yourData={
+            yourData={<>
               <YourData
                 lang={lang}
                 studentId={state.studentId}
                 childName={user.name}
                 isOffline={isOffline}
-                onChildDeleted={() => setState(s2 => forgetServerLink(s2))}
+                onChildDeleted={() => {
+                  setState(s2 => forgetServerLink(s2));
+                  setNotice(confirmCopy(lang).childDeleted(user.name));
+                }}
                 onAccountDeleted={async () => {
                   setState(s2 => forgetServerLink(s2));
                   await auth.signOut();
+                  setNotice(confirmCopy(lang).accountDeleted);
                   setScreen('home');
                 }}
               />
-            }
+              {signOutCard(false)}
+            </>}
           />
         );
       case 'sticker_book':
-        return <StickerBook t={t} stats={stats} unlockedStickers={unlockedStickers} onUnlockSticker={handleUnlockSticker} onBack={() => setScreen('home')} />;
+        return <StickerBook t={t} lang={lang} stats={stats} unlockedStickers={unlockedStickers} onUnlockSticker={handleUnlockSticker} onBack={() => setScreen('home')} />;
       case 'phonics':
         return <PhonicsLab t={t} lang={lang} stats={stats} onPhonemeAttempt={handlePhonemeAttempt} />;
       case 'today':
@@ -479,6 +503,8 @@ export default function App() {
           </button>
         </div>
       )}
+
+      {notice && <p role="status" className="app-notice">{notice}</p>}
 
       {/* Main Content */}
       <main key={screen}>

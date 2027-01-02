@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowLeft, Star, Cat, Dog, Bird, Snail, Trees, Mountain, HelpCircle, Lock, Sparkles, CheckCircle2 } from 'lucide-react';
 import Confetti from './Confetti';
+import ConfirmWindow from './ConfirmWindow';
+import { confirmCopy } from './confirmCopy';
 
 const STICKERS = [
   { id: 'lion_cub', name: 'Léo the Lion Cub', cost: 15, icon: Cat, color: '#f59e0b', bg: '#fffbeb', desc: 'Brave and strong!' },
@@ -11,16 +13,24 @@ const STICKERS = [
   { id: 'mt_cameroon', name: 'Mount Cameroon', cost: 100, icon: Mountain, color: '#1a2e05', bg: '#f5f5f5', desc: 'Chariot of the gods.' }
 ];
 
-export default function StickerBook({ t, stats, unlockedStickers, onUnlockSticker, onBack }) {
+export default function StickerBook({ t, lang, stats, unlockedStickers, onUnlockSticker, onBack }) {
   const [showCelebration, setShowCelebration] = React.useState(false);
   const celebrationTimer = React.useRef(null);
+  // The sticker being asked about. Stars cannot be won back after a wrong tap.
+  const [asking, setAsking] = React.useState(null);
+  const c = confirmCopy(lang);
 
   // App keys <main> by screen, so tapping Back mid-celebration unmounts this
   // component while the timeout is still pending. Clear it on unmount so it
   // never fires setState on an unmounted tree.
   React.useEffect(() => () => clearTimeout(celebrationTimer.current), []);
 
+  const askUnlock = (sticker) => {
+    if (stats.stars >= sticker.cost && !unlockedStickers.includes(sticker.id)) setAsking(sticker);
+  };
+
   const handleUnlock = (sticker) => {
+    setAsking(null);
     if (stats.stars >= sticker.cost && !unlockedStickers.includes(sticker.id)) {
       // Record the unlock; the cost is deducted by the scoring rules, here and
       // on the server, rather than being applied by this component.
@@ -34,6 +44,12 @@ export default function StickerBook({ t, stats, unlockedStickers, onUnlockSticke
   return (
     <div className="screen">
       <Confetti active={showCelebration} />
+      {asking && (
+        <ConfirmWindow lang={lang} title={c.unlockAsk(asking.cost)} confirm={c.unlockYes} cancel={c.unlockNo}
+                       onCancel={() => setAsking(null)} onConfirm={() => handleUnlock(asking)}>
+          {c.unlockWhat(stats.stars, stats.stars - asking.cost)}
+        </ConfirmWindow>
+      )}
       
       <div className="screen-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="flex items-center gap-sm">
@@ -127,7 +143,7 @@ export default function StickerBook({ t, stats, unlockedStickers, onUnlockSticke
                   cursor: !isUnlocked && canAfford ? 'pointer' : 'default',
                   boxShadow: isUnlocked ? `0 4px 12px ${sticker.color}15` : 'var(--shadow-xs)',
                 }}
-                onClick={() => !isUnlocked && handleUnlock(sticker)}
+                onClick={() => !isUnlocked && askUnlock(sticker)}
               >
                 <div style={{
                   width: '60px', height: '60px',
@@ -157,7 +173,7 @@ export default function StickerBook({ t, stats, unlockedStickers, onUnlockSticke
                   <button
                     className="btn btn-sm btn-secondary"
                     style={{ marginTop: '0.5rem', padding: '0.3rem 0.85rem', fontSize: '0.75rem' }}
-                    onClick={(e) => { e.stopPropagation(); handleUnlock(sticker); }}
+                    onClick={(e) => { e.stopPropagation(); askUnlock(sticker); }}
                   >
                     <Star size={12} /> {t.stickerUnlock} · {sticker.cost}
                   </button>

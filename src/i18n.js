@@ -145,9 +145,6 @@ const i18n = {
     parentMissedLetters: "These are the letters your child frequently misses when spelling:",
     parentTip: "Go to the Phonics Lab and practice the sounds for these specific letters together!",
     parentReset: "Reset progress",
-    parentCancel: "Cancel",
-    parentResetWarning: "This clears all stars, streak, words and stickers. It can't be undone.",
-    parentResetConfirm: "Yes, reset",
     parentTipLabel: "Parent Tip:",
 
     // Sticker Book
@@ -311,9 +308,6 @@ const i18n = {
     parentMissedLetters: "Voici les lettres que votre enfant rate souvent en épelant :",
     parentTip: "Allez au Labo Phonique et pratiquez les sons de ces lettres ensemble !",
     parentReset: "Réinitialiser la progression",
-    parentCancel: "Annuler",
-    parentResetWarning: "Cela efface toutes les étoiles, la série, les mots et les autocollants. C'est irréversible.",
-    parentResetConfirm: "Oui, réinitialiser",
     parentTipLabel: "Conseil parent :",
 
     // Sticker Book

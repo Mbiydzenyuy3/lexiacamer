@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ShieldCheck, Activity, AlertTriangle, Star, Lightbulb } from 'lucide-react';
+import ConfirmWindow from './ConfirmWindow';
+import { confirmCopy } from './confirmCopy';
+import { copyFor } from './consentCopy';
 
 /**
  * ParentDashboard: what an adult sees about their child.
@@ -9,7 +12,9 @@ import { ArrowLeft, ShieldCheck, Activity, AlertTriangle, Star, Lightbulb } from
  * screen now requires a real signed-in session, and the data behind it is
  * protected by row-level security rather than by hiding the view.
  */
-export default function ParentDashboard({ t, stats, missedPhonemes, onResetProgress, onBack, yourData }) {
+export default function ParentDashboard({ t, lang, childName, savedOnline = false, stats, missedPhonemes, onResetProgress, onBack, yourData }) {
+  const c = confirmCopy(lang);
+  const n = childName || c.someone;
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   // Calculate most missed
@@ -98,36 +103,24 @@ export default function ParentDashboard({ t, stats, missedPhonemes, onResetProgr
           )}
         </div>
 
-        {/* Reset progress: parent-only (behind the gate), with a confirm step */}
+        {/* Reset progress: parent-only (behind the gate), confirmed in a window */}
         <div className="card" style={{ borderColor: 'var(--border-light)' }}>
-          {!confirmingReset ? (
-            <button
-              type="button"
-              className="btn btn-ghost w-full"
-              onClick={() => setConfirmingReset(true)}
-              style={{ color: 'var(--rose-600)' }}
+          <button
+            type="button"
+            className="btn btn-ghost w-full"
+            onClick={() => setConfirmingReset(true)}
+            style={{ color: 'var(--rose-600)' }}
+          >
+            {t.parentReset}
+          </button>
+          {confirmingReset && (
+            <ConfirmWindow
+              danger lang={lang} title={c.resetAsk(n)} confirm={c.resetYes}
+              offlineText={copyFor(lang).eraseNeedsInternet}
+              onCancel={() => setConfirmingReset(false)} onConfirm={onResetProgress}
             >
-              {t.parentReset}
-            </button>
-          ) : (
-            <div>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)', marginBottom: '0.75rem', lineHeight: 1.6 }}>
-                {t.parentResetWarning}
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button type="button" className="btn btn-ghost" style={{ flex: 1 }} onClick={() => setConfirmingReset(false)}>
-                  {t.parentCancel}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ flex: 1, background: 'var(--rose-600)', color: '#fff' }}
-                  onClick={() => { onResetProgress?.(); setConfirmingReset(false); }}
-                >
-                  {t.parentResetConfirm}
-                </button>
-              </div>
-            </div>
+              {c.resetWhat(n, savedOnline)}
+            </ConfirmWindow>
           )}
         </div>
       </div>

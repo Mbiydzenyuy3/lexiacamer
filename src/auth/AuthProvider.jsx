@@ -79,7 +79,15 @@ export function AuthProvider({ children }) {
     },
 
     signOut: async () => {
-      if (supabase) await supabase.auth.signOut();
+      if (!supabase) return;
+      // 'local': this phone only. The default signs out every device.
+      const told = supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      // Telling the server is a courtesy; leaving this phone is the promise.
+      // With a session that expired offline, the library gives up and KEEPS it,
+      // and on a dead line it can wait a long time. So remove it regardless.
+      await Promise.race([told, new Promise((ok) => { setTimeout(ok, navigator.onLine ? 3000 : 0); })]);
+      await supabase.auth._removeSession?.();
+      setSession(null);
     },
   }), [session, loading]);
 

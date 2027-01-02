@@ -12,12 +12,14 @@ const ANSWERS = {
   class_roster: ROSTER,
 };
 const none = { data: [], error: null };
+// The child is shared with a school, so "Stop sharing" shows.
+const sharing = { select: () => sharing, eq: () => sharing, is: () => sharing, limit: async () => ({ data: [{ id: 'c1' }], error: null }) };
 const query = { select: () => query, eq: () => query, is: () => query, limit: async () => none, maybeSingle: async () => ({ data: null, error: null }), insert: async () => ({ error: null }) };
 
 export const isBackendConfigured = true;
 export const supabase = {
   rpc: async (fn) => ({ data: ANSWERS[fn] ?? null, error: null }),
-  from: () => query,
+  from: (table) => (table === 'consents' ? sharing : query),
   auth: {
     getSession: async () => ({ data: { session: null } }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),

@@ -64,7 +64,7 @@ function RosterTable({ rows }) {
   );
 }
 
-export default function SchoolDashboard({ schools, classes, onBack }) {
+export default function SchoolDashboard({ schools, classes, onBack, signOut }) {
   const [classId, setClassId] = useState(classes[0]?.class_id || '');
   const { rows, asOf, stale, error, reload } = useRoster(classId);
 
@@ -157,6 +157,7 @@ export default function SchoolDashboard({ schools, classes, onBack }) {
           </>
         )}
       </div>
+      {signOut}
     </div>
   );
 }

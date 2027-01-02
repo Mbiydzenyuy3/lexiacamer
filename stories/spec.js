@@ -11,6 +11,7 @@
  *   story  the story that shows it, when it is not the first one
  *   many   true when several buttons share the rule (letters, pictures)
  */
+const signOut = { match: /^Sign out$/, does: 'Shown only when an adult is signed in. Opens the confirmation window. "Yes, sign out" works with or without internet, on this phone only. Play keeps saving to the same child.', to: 'After yes: Home' };
 const back = { match: /^Go back$/, does: 'Leaves this screen', to: 'Home' };
 
 export const SPEC = {
@@ -57,7 +58,7 @@ export const SPEC = {
   },
   stickers: {
     title: 'Child/6 Sticker Book', purpose: 'Spend stars on stickers.',
-    controls: [back, { match: /^Unlock/, label: 'Unlock', does: 'Only shown with enough stars: spends them, unlocks the sticker, confetti', many: true }],
+    controls: [back, { match: /^Unlock/, label: 'Unlock', does: 'Only shown with enough stars. Opens the confirmation window: the price, and the stars that will be left. "Yes, unlock" spends them, with confetti. "Not now" keeps them.', many: true }],
   },
   today: {
     title: 'Child/8 Today\'s 5 minutes', purpose: 'One big button on Home. It picks the sounds THIS child gets wrong, so nobody has to choose what to practise. Works offline: the app already counts missed sounds.',
@@ -84,6 +85,7 @@ export const SPEC = {
       back,
       { match: /^Not now$/, does: 'Nothing is saved online; the child keeps the whole app', to: 'Home' },
       { match: /^Agree and continue$/, does: 'Greyed out until the box is ticked. Then hands the phone to the child.', to: 'The child\'s question' },
+      signOut,
     ],
   },
   details: {
@@ -96,11 +98,18 @@ export const SPEC = {
   },
   parent: {
     title: 'Parent/4 Dashboard', purpose: 'Progress, the sounds that are hard, and control over the child\'s data.',
-    controls: [back, { match: /^Reset progress$/, does: 'Asks to confirm, then deletes the child\'s record here and online' }],
+    controls: [
+      back,
+      { match: /^Reset progress$/, does: 'Opens the confirmation window. "Yes, reset" clears this phone, and the server copy if there is one.', to: 'After yes: First time' },
+      { match: /^Download a copy of /, label: 'Download a copy', does: 'Saves the child\'s data as a file', story: 'SignedIn' },
+      { match: /^Stop sharing with /, label: 'Stop sharing with the school', does: 'Opens the confirmation window. "Yes, stop" removes the child from the school\'s lists, past classes too.', story: 'SignedIn' },
+      { match: /^Delete .* data from LexiaCamer$/, label: 'Delete the child\'s data', does: 'Opens the confirmation window, with a box to delete the account too. "Yes, delete" removes the server copy; the stars stay on the phone.', story: 'SignedIn' },
+      { ...signOut, story: 'SignedIn' },
+    ],
   },
   school: {
     title: 'School/1 Class list', purpose: 'A teacher sees their classes; a director sees every class.',
-    controls: [back, { match: /^Refresh$/, does: 'Loads the newest numbers. Offline: keeps the last ones and says how old they are.' }],
+    controls: [back, { match: /^Refresh$/, does: 'Loads the newest numbers. Offline: keeps the last ones and says how old they are.' }, signOut],
   },
   feedback: {
     title: 'Everywhere/Feedback', purpose: 'Tell us something from any screen, even offline.',
@@ -110,30 +119,6 @@ export const SPEC = {
 
 /** Not built. These wait for a yes before anyone writes app code. */
 export const PROPOSED = {
-  confirmParent: {
-    title: 'Proposed/4 Confirm, parent', purpose: 'Anything that deletes, removes or gives something up opens a window first. It says exactly what will happen. Cancel, a tap outside, or Escape changes nothing.',
-    controls: [
-      { match: /^Reset progress$/, does: 'Opens the window. "Yes, reset" clears this phone, and the server copy if there is one.', to: 'After yes: First time' },
-      { match: /^Stop sharing with /, label: 'Stop sharing with the school', does: 'Opens the window. "Yes, stop" removes the child from the school\'s lists, past classes too.' },
-      { match: /^Delete .* data from LexiaCamer$/, label: 'Delete the child\'s data', does: 'Opens the window, with a box to delete the account too. "Yes, delete" removes the server copy; the stars stay on the phone.' },
-    ],
-  },
-  confirmSticker: {
-    title: 'Proposed/5 Confirm, stickers', purpose: 'Stars cannot be won back after a wrong tap, so the child is asked first, in few words.',
-    controls: [
-      { match: /^Unlock/, label: 'Unlock', does: 'Opens the window: the price, and how many stars will be left. "Yes, unlock" spends them. "Not now" keeps them.' },
-    ],
-  },
-  signout: {
-    title: 'Proposed/3 Sign out', purpose: 'A parent can close the parent area, so a child or a visitor holding the phone cannot open it. Games and stars stay. Also on the consent screen and the class list, for someone who signed in with the wrong email.',
-    controls: [
-      { match: /^Go back$/, does: 'Leaves the parent area. The parent stays signed in.', to: 'Home' },
-      { match: /^Reset progress$/, does: 'Unchanged' },
-      { match: /^Sign out$/, does: 'Shown only when an adult is signed in. Opens a confirmation window first.', to: 'The confirmation window' },
-      { match: /^Cancel$/, does: 'Closes the window, as does tapping outside it. Still signed in.' },
-      { match: /^Yes, sign out$/, does: 'Signs out on this phone only, with or without internet. Play keeps saving to the same child.', to: 'Home' },
-    ],
-  },
   flip: {
     title: 'Proposed/1 Word Flip', purpose: 'Change one letter, read a new word: cat, bat, hat. It breaks the habit of guessing.',
     controls: [
