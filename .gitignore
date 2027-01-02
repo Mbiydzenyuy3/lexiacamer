@@ -19,6 +19,9 @@ dist
 # Generated Facebook posts. Regenerate with: npm run posts
 content/
 
+# Database backups hold children's data. They belong outside this folder.
+*.sql.gpg
+
 /.ai
 /.superdesign
 
