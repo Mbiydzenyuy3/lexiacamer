@@ -1,0 +1,46 @@
+import { de } from './consentCopy';
+
+/** The words in every confirmation window, and what is said afterwards. */
+const COPY = {
+  en: {
+    someone: 'your child', cancel: 'Cancel', failed: 'That did not work. Check your connection and try again.', working: 'One moment...',
+    resetAsk: (n) => `Reset everything ${n} has done?`,
+    resetWhat: (n, online) => `${n}'s name, stars, words and stickers are removed from this phone${online ? ' and from our server' : ''}. It cannot be undone.`,
+    resetYes: 'Yes, reset',
+    stopAsk: (n) => `Stop sharing with ${n}'s school?`,
+    stopWhat: (n) => `The school stops seeing ${n}'s progress at once, including in past classes. You cannot turn sharing back on in the app.`,
+    stopYes: 'Yes, stop',
+    deleteAsk: (n) => `Delete ${n}'s data?`, deleteYes: 'Yes, delete',
+    childDeleted: (n) => `Deleted. ${n}'s stars are still on this phone.`,
+    accountDeleted: 'Deleted, with your account. You are signed out.',
+    unlockAsk: (cost) => `Use ${cost} stars for this sticker?`,
+    unlockWhat: (have, left) => `You have ${have} stars. You will have ${left} left.`,
+    unlockYes: 'Yes, unlock', unlockNo: 'Not now',
+    signedInAs: 'Signed in as', signOut: 'Sign out', signOutAsk: 'Sign out on this phone?',
+    signOutWhat: (n) => `${n}'s games and stars stay here. To open this area again you will need a new email code.`,
+    signOutSchool: 'The class lists saved on this phone are removed. To see them again you will need a new email code.',
+    signOutOffline: 'You are offline. You can still sign out, but signing in again needs internet.',
+    signOutYes: 'Yes, sign out', signedOut: 'You are signed out.',
+  },
+  fr: {
+    someone: 'votre enfant', cancel: 'Annuler', failed: "Cela n'a pas fonctionné. Vérifiez votre connexion et réessayez.", working: 'Un instant...',
+    resetAsk: (n) => `Effacer toute la progression ${de(n)} ?`,
+    resetWhat: (n, online) => `Le nom, les étoiles, les mots et les autocollants ${de(n)} sont supprimés de ce téléphone${online ? ' et de notre serveur' : ''}. C'est définitif.`,
+    resetYes: 'Oui, effacer',
+    stopAsk: (n) => `Arrêter le partage avec l'école ${de(n)} ?`,
+    stopWhat: (n) => `L'école ne voit plus les progrès ${de(n)}, tout de suite, y compris dans ses anciennes classes. Vous ne pourrez pas réactiver le partage dans l'application.`,
+    stopYes: 'Oui, arrêter',
+    deleteAsk: (n) => `Supprimer les données ${de(n)} ?`, deleteYes: 'Oui, supprimer',
+    childDeleted: (n) => `Supprimé. Les étoiles ${de(n)} restent sur ce téléphone.`,
+    accountDeleted: 'Supprimé, avec votre compte. Vous êtes déconnecté.',
+    unlockAsk: (cost) => `Utiliser ${cost} étoiles pour cet autocollant ?`,
+    unlockWhat: (have, left) => `Tu as ${have} étoiles. Il t'en restera ${left}.`,
+    unlockYes: 'Oui, débloquer', unlockNo: 'Pas maintenant',
+    signedInAs: 'Connecté avec', signOut: 'Se déconnecter', signOutAsk: 'Se déconnecter sur ce téléphone ?',
+    signOutWhat: (n) => `Les jeux et les étoiles ${de(n)} restent ici. Pour rouvrir cet espace, il faudra un nouveau code par e-mail.`,
+    signOutSchool: 'Les listes de classe enregistrées sur ce téléphone sont supprimées. Pour les revoir, il faudra un nouveau code par e-mail.',
+    signOutOffline: 'Vous êtes hors ligne. Vous pouvez vous déconnecter, mais il faudra internet pour vous reconnecter.',
+    signOutYes: 'Oui, me déconnecter', signedOut: 'Vous êtes déconnecté.',
+  },
+};
+export const confirmCopy = (lang) => COPY[lang] || COPY.en;

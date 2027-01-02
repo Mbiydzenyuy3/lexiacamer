@@ -13,7 +13,7 @@ import { copyFor } from '../consentCopy';
  * Nothing is sent from here. onAgree(true) lets App link the child, and the
  * server records the consent in the same transaction that creates the child.
  */
-export default function ParentConsent({ lang, childName, childDeclined, onAgree, onBack }) {
+export default function ParentConsent({ lang, childName, childDeclined, onAgree, onBack, signOut }) {
   const c = copyFor(lang);
   const n = childName || (lang === 'fr' ? 'votre enfant' : 'your child');
   const [step, setStep] = useState(childDeclined ? 'declined' : 'parent');
@@ -91,6 +91,9 @@ export default function ParentConsent({ lang, childName, childDeclined, onAgree,
           </>
         )}
       </div>
+      {/* For someone who signed in with the wrong email. Not while the child
+          is holding the phone to answer. */}
+      {step !== 'child' && signOut}
     </div>
   );
 }

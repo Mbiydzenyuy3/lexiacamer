@@ -12,7 +12,7 @@
  */
 
 import {
-  emptyProgress, applyEvent, makeEvent, deriveProgress,
+  emptyProgress, applyEvent, makeEvent, deriveProgress, keepStars,
 } from './scoring';
 import { supabase, isBackendConfigured } from './lib/supabase';
 import { DEFAULT_VOICE } from './letterSounds';
@@ -83,7 +83,7 @@ export function migrateLegacy(legacy) {
     lang: legacy.lang || base.lang,
     settings: { ...base.settings, ...(legacy.settings || {}) },
     user: { ...base.user, ...(legacy.user || {}) },
-    progress: {
+    progress: keepStars({
       ...emptyProgress(),
       words: legacy.stats?.words || 0,
       streak: legacy.stats?.streak || 0,
@@ -96,7 +96,7 @@ export function migrateLegacy(legacy) {
       _rounds: 0,
       _lastMissAt: null,
       _legacyStars: legacy.stats?.stars || 0,
-    },
+    }),
   };
 }
 
@@ -125,13 +125,14 @@ const asCount = (v) => (Number.isFinite(v) && v >= 0 ? v : 0);
  */
 function soundProgress(saved) {
   const p = { ...defaultState().progress, ...asObject(saved) };
-  return {
+  return keepStars({
     ...p,
     words: asCount(p.words), stars: asCount(p.stars), streak: asCount(p.streak),
     unlockedStickers: Array.isArray(p.unlockedStickers) ? p.unlockedStickers : [],
     missedPhonemes: Object.fromEntries(
       Object.entries(asObject(p.missedPhonemes)).filter(([, n]) => asCount(n) > 0)),
-  };
+    _rounds: asCount(p._rounds), _phonemes: asCount(p._phonemes),
+  });
 }
 
 export function loadState() {
@@ -289,7 +290,7 @@ export function reconcile(state, serverProgress) {
     _rounds: 0,
     _lastMissAt: null,
   };
-  const server = state.outbox.reduce(applyEvent, base);
+  const server = state.outbox.reduce(applyEvent, keepStars(base));
   const local = state.progress;
   const missed = { ...server.missedPhonemes };
   for (const [k, v] of Object.entries(local.missedPhonemes || {})) {
@@ -297,14 +298,15 @@ export function reconcile(state, serverProgress) {
   }
   return {
     ...state,
-    progress: {
+    progress: keepStars({
       ...server,
       words: Math.max(server.words, local.words || 0),
       stars: Math.max(server.stars, local.stars || 0),
       streak: Math.max(server.streak, local.streak || 0),
       unlockedStickers: [...new Set([...(local.unlockedStickers || []), ...server.unlockedStickers])],
       missedPhonemes: missed,
-    },
+      _phonemes: 0,              // worked out again from the merged totals
+    }),
   };
 }
 

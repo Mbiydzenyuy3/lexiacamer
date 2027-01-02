@@ -5,6 +5,8 @@ import {
   exportChild, stopSchoolSharing, deleteChildData, deleteMyAccount, hasSchoolSharing,
 } from '../lib/dataRights';
 import { isGoneOnServer } from '../store';
+import ConfirmWindow from '../ConfirmWindow';
+import { confirmCopy } from '../confirmCopy';
 
 /**
  * A parent's rights over the server copy, on the page they already use.
@@ -12,9 +14,10 @@ import { isGoneOnServer } from '../store';
  */
 export default function YourData({ lang, studentId, childName, isOffline, onChildDeleted, onAccountDeleted }) {
   const c = copyFor(lang);
+  const w = confirmCopy(lang);
   const n = childName || (lang === 'fr' ? 'votre enfant' : 'your child');
   const [sharing, setSharing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState('');   // '' | 'stop' | 'delete'
   const [alsoAccount, setAlsoAccount] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -48,18 +51,25 @@ export default function YourData({ lang, studentId, childName, isOffline, onChil
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
-  const stopSharing = () => run(async () => {
+  // These two run inside the confirmation window, which shows what they throw.
+  const needOnline = () => { if (isOffline) throw new Error('offline'); };
+
+  const stopSharing = async () => {
+    needOnline();
     await stopSchoolSharing(studentId);
+    setAsking('');
     setSharing(false);
     setMessage(c.stopSchoolDone);
-  });
+  };
 
-  const remove = () => run(async () => {
+  const remove = async () => {
+    needOnline();
     if (alsoAccount) {
       // One server step: deleting the account deletes the child with it. If it
       // fails, nothing has changed and the parent can simply try again.
       await deleteMyAccount();
-      onAccountDeleted();
+      setAsking('');
+      await onAccountDeleted();
       return;
     }
     try {
@@ -68,8 +78,9 @@ export default function YourData({ lang, studentId, childName, isOffline, onChil
       // Already deleted, from another phone say: the result the parent wanted.
       if (!isGoneOnServer(err)) throw err;
     }
+    setAsking('');
     onChildDeleted();
-  });
+  };
 
   return (
     <div className="card" style={{ marginTop: '1.5rem' }}>
@@ -80,33 +91,32 @@ export default function YourData({ lang, studentId, childName, isOffline, onChil
       </button>
 
       {sharing && (
-        <button type="button" className="btn btn-ghost your-data-btn" onClick={stopSharing} disabled={busy}>
+        <button type="button" className="btn btn-ghost your-data-btn" onClick={() => { setMessage(''); setAsking('stop'); }} disabled={busy}>
           <School size={18} /> {c.stopSchool(n)}
         </button>
       )}
 
-      {!confirming ? (
-        <button type="button" className="btn btn-ghost your-data-btn your-data-danger"
-                onClick={() => setConfirming(true)} disabled={busy}>
-          <Trash2 size={18} /> {c.delete(n)}
-        </button>
-      ) : (
-        <div className="your-data-confirm">
-          <p className="consent-p">{c.deleteConfirm(n)}</p>
+      <button type="button" className="btn btn-ghost your-data-btn your-data-danger"
+              onClick={() => { setAlsoAccount(false); setMessage(''); setAsking('delete'); }} disabled={busy}>
+        <Trash2 size={18} /> {c.delete(n)}
+      </button>
+
+      {asking === 'stop' && (
+        <ConfirmWindow danger lang={lang} title={w.stopAsk(n)} confirm={w.stopYes} offlineText={c.needInternet}
+                       onCancel={() => setAsking('')} onConfirm={stopSharing}>
+          {w.stopWhat(n)}
+        </ConfirmWindow>
+      )}
+      {asking === 'delete' && (
+        <ConfirmWindow danger lang={lang} title={w.deleteAsk(n)} confirm={w.deleteYes} offlineText={c.needInternet}
+                       onCancel={() => setAsking('')} onConfirm={remove}>
+          <p>{c.deleteConfirm(n)}</p>
           <label className="consent-check">
             <input type="checkbox" checked={alsoAccount}
                    onChange={(e) => setAlsoAccount(e.target.checked)} />
             <span>{c.deleteAccountToo}</span>
           </label>
-          <div className="onb-actions">
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>
-              {c.cancel}
-            </button>
-            <button type="button" className="btn your-data-danger-solid" onClick={remove} disabled={busy}>
-              {c.confirmDelete}
-            </button>
-          </div>
-        </div>
+        </ConfirmWindow>
       )}
 
       {message && <p role="status" className="consent-p">{message}</p>}

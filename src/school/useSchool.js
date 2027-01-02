@@ -64,6 +64,14 @@ export function useSchoolContext(session) {
 
 const CACHE_KEY = 'lexia_roster_cache';
 
+/** Pupils' names must not outlive the sign-in that was allowed to see them. */
+export function forgetSchool() {
+  try {
+    localStorage.removeItem(CONTEXT_KEY);
+    localStorage.removeItem(CACHE_KEY);
+  } catch { /* blocked */ }
+}
+
 function readCache() {
   try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); }
   catch { return {}; }

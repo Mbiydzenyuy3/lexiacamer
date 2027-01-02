@@ -27,6 +27,8 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers(); });
 
 const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+const dialog = () => document.querySelector('[role=alertdialog]');
+const yes = () => act(async () => { [...dialog().querySelectorAll('button')].at(-1).click(); });
 const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
 const render = (props = {}) => act(() => root.render(
   <YourData lang="en" studentId="s1" childName="Amina" isOffline={false}
@@ -39,8 +41,8 @@ describe('YourData', () => {
     render({ onChildDeleted, onAccountDeleted });
     await flush();
     await act(async () => { button("Delete Amina's data").click(); });
-    act(() => host.querySelector('.consent-check input').click());
-    await act(async () => { button('Delete').click(); });
+    act(() => dialog().querySelector('.consent-check input').click());
+    await yes();
     await flush();
     // The account deletion also deletes the child (0021, test C28), so the
     // child delete is not called separately; on failure, nothing changed and
@@ -48,7 +50,7 @@ describe('YourData', () => {
     expect(api.deleteChildData).not.toHaveBeenCalled();
     expect(onChildDeleted).not.toHaveBeenCalled();
     expect(onAccountDeleted).not.toHaveBeenCalled();
-    expect(host.textContent).toContain('That did not work');
+    expect(dialog().textContent).toContain('That did not work');
   });
 
   it('treats a child already deleted elsewhere as deleted', async () => {
@@ -57,7 +59,7 @@ describe('YourData', () => {
     render({ onChildDeleted });
     await flush();
     await act(async () => { button("Delete Amina's data").click(); });
-    await act(async () => { button('Delete').click(); });
+    await yes();
     await flush();
     expect(onChildDeleted).toHaveBeenCalled();
   });
@@ -74,5 +76,17 @@ describe('YourData', () => {
     expect(revoke).not.toHaveBeenCalled();
     act(() => { vi.runAllTimers(); });
     expect(revoke).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('asks before it stops sharing with the school', async () => {
+    api.hasSchoolSharing.mockResolvedValueOnce(true);
+    render();
+    await flush();
+    act(() => button('Stop sharing').click());
+    expect(api.stopSchoolSharing).not.toHaveBeenCalled();
+    await yes();
+    expect(api.stopSchoolSharing).toHaveBeenCalledTimes(1);
+    expect(dialog()).toBeNull();
+    expect(button('Stop sharing')).toBeUndefined();
   });
 });
