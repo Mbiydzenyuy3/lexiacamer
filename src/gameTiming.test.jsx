@@ -35,6 +35,15 @@ describe('Phonics Lab challenge', () => {
     expect(onAttempt).toHaveBeenCalledTimes(1);
   });
 
+  it('still says letters after Quit, even straight after a right answer', () => {
+    const { right } = start();
+    click(right);
+    click(button(t.phonicsQuit));
+    speechEngine.speakLetter.mockClear();
+    click(host.querySelector('#tile-A'));
+    expect(speechEngine.speakLetter).toHaveBeenCalledWith('A', 'en');
+  });
+
   it('is silent after Quit, and after leaving the screen', () => {
     const { right } = start();
     click(right);

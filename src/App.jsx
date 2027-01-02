@@ -233,12 +233,15 @@ export default function App() {
    */
   // When this phone is linked, erasing deletes the server copy first: resetting
   // only the phone would strand a record the parent can no longer reach.
-  const handleEraseChild = useCallback(async () => {
+  const handleEraseChild = useCallback(async (stillWaiting = () => true) => {
     // Throws when it did not happen; the confirmation window says why.
     const next = await eraseChild(stateRef.current, {
       online: !isOffline,
       deleteServer: deleteChildData,
     });
+    // The server answered after the parent was told it had failed. The record
+    // there is gone, so drop the link, but do not wipe the phone under them.
+    if (!stillWaiting()) { setState(s => forgetServerLink(s)); return; }
     setState(next);
     setScreen('onboarding');
   }, [isOffline]);

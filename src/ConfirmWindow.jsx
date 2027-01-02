@@ -13,6 +13,10 @@ const PATIENCE_MS = 20_000;
  * pressed "delete" must never be told it worked when it did not. An error with
  * the message 'offline' shows offlineText.
  *
+ * onConfirm is given stillWaiting(): false once the window has given up on an
+ * answer. Work that finishes after that must not surprise a parent who was
+ * told it failed and pressed Cancel.
+ *
  * Cancel has the focus, so a stray Enter changes nothing. Once yes is pressed
  * it cannot be pressed twice, or cancelled: the request may already be there.
  */
@@ -59,9 +63,10 @@ export default function ConfirmWindow({ lang, title, children, confirm, cancel, 
     setBusy(true);
     setError('');
     let timer;
+    let waiting = true;
     try {
-      const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('no answer')), PATIENCE_MS); });
-      await Promise.race([onConfirm(), late]);
+      const late = new Promise((_, no) => { timer = setTimeout(() => { waiting = false; no(new Error('no answer')); }, PATIENCE_MS); });
+      await Promise.race([onConfirm(() => waiting), late]);
     } catch (err) {
       setError(err?.message === 'offline' && offlineText ? offlineText : c.failed);
     } finally {

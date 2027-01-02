@@ -82,6 +82,23 @@ test('The connection drops while deleting', async ({ page }) => {
   expect((await saved(page)).user.name).toBe('Amina');
 });
 
+test('a reset answered too late does not wipe the phone', async ({ page }) => {
+  test.setTimeout(60_000);
+  await openAs(page, 'Amina', { progress: { words: 2, stars: 10 } });
+  await signInAsParent(page, newEmail());
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  await page.route('**/rpc/withdraw_consent', async (r) => { await held; await r.continue(); });
+  await button(page, 'Reset progress').click();
+  await button(page, 'Yes, reset').click();
+  await expect(dialog(page).getByRole('alert')).toContainText('That did not work', { timeout: 25_000 });
+  await button(page, 'Cancel').click();
+  release();
+  await expect.poll(async () => (await saved(page)).studentId).toBeNull();
+  expect((await saved(page)).user.name).toBe('Amina');
+  expect((await saved(page)).progress.stars).toBe(10);
+});
+
 test('Tapping yes twice', async ({ page }) => {
   await openAs(page, 'Amina');
   await signInAsParent(page, newEmail());
